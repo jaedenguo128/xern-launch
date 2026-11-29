@@ -217,7 +217,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',100])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),100);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),200);
  await player(u);
  assert((await call('stock_trade',['FERN','sell',100])).ok);
  await admin();
@@ -226,7 +226,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',10000])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),11);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),10010);
  console.log('PASS supply-based buy/sell price impact');
 
  // Changing the quoted price simulates a scheduled external move between test scenarios.
@@ -427,7 +427,7 @@ try{
  const liquidation=await call('stock_quote',['FERN','sell',1500000]);
  assert.equal(liquidation.unit_price,1);
  assert.equal(liquidation.value,1500000);
- assert(liquidation.price>=95 && liquidation.price<=100);
+ assert.equal(liquidation.price,1);
  assert((await call('stock_trade',['FERN','sell',1500000,1,1500000])).ok);
  for(let cycle=0;cycle<5;cycle++){
    const purchase=await call('stock_trade',['FERN','buy',1500000]);
@@ -442,21 +442,19 @@ try{
    await player(u);
  }
  await admin();
- console.log('PASS legacy negative basis, positive large sales, bounded impact and repeated bulk cycles');
- // Verify grid boundaries on the public RPC, including both directions,
- // orders far beyond the cap, and a fully restored portfolio and quote.
- await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; update public.stock_quotes set price=100 where symbol='FERN'; update public.profiles set money=1000000000000");
+ console.log('PASS legacy negative basis, positive large sales, minimum price and repeated bulk cycles');
+ await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; update public.stock_quotes set price=3000 where symbol='FERN'; update public.profiles set money=1000000000000");
  await player(u);
- for (const [side,n,price] of [['buy',999,100],['buy',1,101],['buy',2000,103],['buy',1000000,105],
-      ['sell',999000,104],['sell',3001,100],['sell',999,100]]) {
+ for (const [side,n,price] of [['buy',10,3010],['sell',10,3000],['buy',1,3001],['buy',999,4000],['buy',1000000,1004000],['sell',1001000,3000]]) {
    const preview=await call('stock_quote',['FERN',side,n]);
    assert(preview.can_trade && preview.value>=n);
+   if(n===10) assert.equal(preview.value,30000);
    const trade=await call('stock_trade',['FERN',side,n,preview.unit_price,preview.value]);
    assert(trade.ok);
    assert.equal(trade.price,price);
  }
  await admin();
- console.log('PASS fixed steps, million-share cap, split thresholds and reversal');
+ console.log('PASS one Xerg per share, split orders, million-share reversal and exact example');
  const oldExpansion=await readFile(new URL('../bootstrap/16_whole_stock_prices_and_outward_frontiers.sql',import.meta.url),'utf8');
  const referenceStart=oldExpansion.indexOf('create or replace function xern_private.next_exploration_plot(');
  await exec(oldExpansion.slice(referenceStart,oldExpansion.indexOf('$$;',referenceStart)+3).replace('next_exploration_plot(','next_exploration_plot_reference('));
