@@ -108,6 +108,20 @@ try{
  assert((await call('stock_trade',['FERN','sell',1])).ok);
  assert.equal((await call('stock_trade',['FERN','sell',100])).ok,false);
  assert((await call('stock_claim_dividends')).ok);
+ // Offline payout uses the entire portfolio once, rounded after summation.
+ await admin(); await exec('begin');
+ await db.query("update public.stock_quotes set price=199 where symbol in ('BTC','FERN')");
+ await db.query("insert into public.holdings values ($1,'BTC',1,199)",[u]);
+ const opening=Number((await db.query('select money from public.profiles where id=$1',[u])).rows[0].money);
+ await exec('select xern_private.pay_daily_stock_dividends()');
+ await exec('select xern_private.pay_daily_stock_dividends()');
+ await player(u);
+ const history=await call('stock_claim_dividends');
+ assert.equal(history.yesterday,1);
+ assert.equal(history.money,opening+1);
+ await assert.rejects(db.query('select xern_private.pay_daily_stock_dividends()'),/permission denied/);
+ await exec('rollback'); await player(u);
+ console.log('PASS offline closing dividend, whole-portfolio rounding, yesterday and duplicate protection');
  const dice=await call('casino_action',['dice','start',10,50]);
  assert(dice.ok&&dice.roll>=1&&dice.roll<=100);
  assert((await call('casino_action',['plinko','start',10,null])).ok);

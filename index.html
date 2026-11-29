@@ -1099,8 +1099,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   </section>
   <section class="page" id="page-stocks" hidden>
     <h2>Stocks</h2>
-    <p class="soon" style="margin:0 0 12px">Earn daily dividends on stocks you own: 0.5% of their current value per UTC day, paid in Xergs when you return. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p>
-    <div id="stockDividendStatus" class="stk-sum" style="margin-bottom:12px">Daily dividends: checking…</div>
+    <p class="soon" style="margin:0 0 12px">At midnight UTC, you receive 0.5% of your total stock value, rounded down to whole Xergs, even while offline. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p>
     <div class="stk">
       <div class="stk-side">
         <div class="stk-portfolio-card" aria-live="polite">
@@ -1109,8 +1108,6 @@ input::placeholder{color:var(--muted);opacity:.8}
           <div class="stk-portfolio-unit">Value at the listed buy price. See the sell quote for your payout.</div>
           <div class="stk-portfolio-rule"></div>
           <div class="stk-portfolio-row"><span>Yesterday's dividends</span><strong id="stkYesterdayDividends">—</strong></div>
-          <div class="stk-portfolio-row"><span>Unrealized gain / loss</span><strong id="stkPortfolioPL">—</strong></div>
-          <div class="stk-portfolio-note" id="stkDividendNote">Dividend history is tracked from this update onward (UTC).</div>
         </div>
         <div class="stk-list" id="stkList"></div><div class="stk-sum" id="stkSum"></div></div>
       <div class="stk-main">
@@ -1727,20 +1724,17 @@ input::placeholder{color:var(--muted);opacity:.8}
       var sh = stk.hold[r.symbol] || 0;
       if(sh > 0){ owned++; tSpent += stk.cost[r.symbol] || 0; tWorth += sh * Number(r.price); }
     });
-    var tpl = tWorth - tSpent;
     if($('stkPortfolioValue'))$('stkPortfolioValue').textContent=stockNumber(tWorth)+' Xergs';
-    if($('stkPortfolioPL')){var pe=$('stkPortfolioPL');pe.textContent=(tpl>=0?'+':'')+stockNumber(tpl)+' Xergs';pe.className=tpl>=0?'up':'down';}
     $("stkSum").innerHTML = owned
-      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(tWorth) + "</b> Xergs<br><span class=\"" + (tpl >= 0 ? "up" : "down") + "\">" + (tpl >= 0 ? "+" : "") + stockNumber(tpl) + " Xergs</span>"
+      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(tWorth) + "</b> Xergs"
       : "<b>All your stocks</b><br>You don’t own any stocks yet.";
     var c = curStock();
     if(c){
       var held = stk.hold[c.symbol] || 0;
       $("stkName").textContent = c.name + " (" + c.symbol + ")";
       $("stkPrice").textContent = stockNumber(c.price) + " Xergs";
-      var spent = stk.cost[c.symbol] || 0, worth = held * Number(c.price), pl = worth - spent;
-      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(worth) + "</b> Xergs" +
-        (spent > 0 ? "<br><span class=\"" + (pl >= 0 ? "up" : "down") + "\">" + (pl >= 0 ? "+" : "") + stockNumber(pl) + " Xergs (" + (pl >= 0 ? "+" : "") + (pl / spent * 100).toFixed(0) + "%)</span>" : "");
+      var spent = stk.cost[c.symbol] || 0, worth = held * Number(c.price);
+      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(worth) + "</b> Xergs";
     }
     stkEst();
   }
@@ -1812,25 +1806,12 @@ input::placeholder{color:var(--muted);opacity:.8}
       h.data.forEach(function(r){stk.hold[r.symbol]=Number(r.shares);stk.cost[r.symbol]=Number(r.cost||0);});
     }
     if(dividends&&dividends.ok&&dividends.data.ok){
-      var paid=Number(dividends.data.paid||0);
-      $("stockDividendStatus").textContent=paid>0?"Daily dividends collected: +"+stockNumber(paid)+" Xergs!":"Daily dividends: up to date · 0.5% of stock value per day";
-      if(paid>0)updateXergsDisplay(dividends.data.money);
-    }else $("stockDividendStatus").textContent="Daily dividends temporarily unavailable.";
+      $('stkYesterdayDividends').textContent='+'+stockNumber(dividends.data.yesterday)+' Xergs';
+      updateXergsDisplay(dividends.data.money);
+    }else $('stkYesterdayDividends').textContent='Unavailable';
     stkRenderList();
-    await Promise.allSettled([stkRefreshDividendHistory(s.access_token),stkLoadChart()]);
+    await Promise.allSettled([stkLoadChart()]);
     if(!q||!q.ok||!h||!h.ok)throw new Error('Stock quotes or holdings are unavailable.');
-  }
-  async function stkRefreshDividendHistory(token){
-    var today=new Date();var start=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()-1));
-    var end=new Date(start.getTime()+86400000);
-    var url='/rest/v1/stock_dividend_payouts?select=amount&paid_at=gte.'+encodeURIComponent(start.toISOString())+'&paid_at=lt.'+encodeURIComponent(end.toISOString());
-    try{var r=await api(url,'GET',null,token);
-      if(r.ok&&Array.isArray(r.data)){
-        var paid=r.data.reduce(function(t,x){return t+Number(x.amount||0);},0);
-        $('stkYesterdayDividends').textContent='+'+stockNumber(paid)+' Xergs';
-        $('stkDividendNote').textContent='Collected on the previous UTC day · recorded payouts only; earlier payments are not included.';
-      }else{$('stkYesterdayDividends').textContent='Unavailable';}
-    }catch(e){$('stkYesterdayDividends').textContent='Unavailable';}
   }
   function stkOpen(){
     if(!stockTrading)stkRefresh();
