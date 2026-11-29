@@ -217,7 +217,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',100])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),103);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),100);
  await player(u);
  assert((await call('stock_trade',['FERN','sell',100])).ok);
  await admin();
@@ -380,7 +380,7 @@ try{
    const current=(await db.query("select q.symbol,q.price,m.total from public.stock_quotes q join xern_private.stock_movements m using(symbol)")).rows;
    for(const before of previous){const after=current.find(r=>r.symbol===before.symbol),delta=Number(after.price)-Number(before.price);
      assert(Number.isInteger(Number(after.price))&&Number(after.price)>=1&&Number(after.price)<=100000000);
-     assert(Math.abs(delta)<=Math.max(1,Math.floor(Number(before.price)*.005)));
+     assert(Math.abs(delta)<=1);
      assert.equal(Number(after.total)-Number(before.total),delta,'random server moves must be tracked separately from player impact');
      if(delta>0)upMoves++;else if(delta<0)downMoves++;else stillMoves++;
    }
@@ -443,6 +443,20 @@ try{
  }
  await admin();
  console.log('PASS legacy negative basis, positive large sales, bounded impact and repeated bulk cycles');
+ // Verify grid boundaries on the public RPC, including both directions,
+ // orders far beyond the cap, and a fully restored portfolio and quote.
+ await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; update public.stock_quotes set price=100 where symbol='FERN'; update public.profiles set money=1000000000000");
+ await player(u);
+ for (const [side,n,price] of [['buy',999,100],['buy',1,101],['buy',2000,103],['buy',1000000,105],
+      ['sell',999000,104],['sell',3001,100],['sell',999,100]]) {
+   const preview=await call('stock_quote',['FERN',side,n]);
+   assert(preview.can_trade && preview.value>=n);
+   const trade=await call('stock_trade',['FERN',side,n,preview.unit_price,preview.value]);
+   assert(trade.ok);
+   assert.equal(trade.price,price);
+ }
+ await admin();
+ console.log('PASS fixed steps, million-share cap, split thresholds and reversal');
  const oldExpansion=await readFile(new URL('../bootstrap/16_whole_stock_prices_and_outward_frontiers.sql',import.meta.url),'utf8');
  const referenceStart=oldExpansion.indexOf('create or replace function xern_private.next_exploration_plot(');
  await exec(oldExpansion.slice(referenceStart,oldExpansion.indexOf('$$;',referenceStart)+3).replace('next_exploration_plot(','next_exploration_plot_reference('));
