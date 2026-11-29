@@ -728,6 +728,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 </style>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6842c2906ba74d32909b83f3322029b9"}'></script>
 <!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="assets/exchange.css">
 </head>
 <body>
 
@@ -1098,12 +1099,12 @@ input::placeholder{color:var(--muted);opacity:.8}
     </div>
   </section>
   <section class="page" id="page-stocks" hidden>
-    <h2>Stocks</h2>
-    <p class="soon" style="margin:0 0 12px">At midnight UTC, you receive 0.5% of your total stock value, rounded down to whole Xergs, even while offline. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p>
+    <header class="exchange-cover"><h2>Stock Exchange</h2></header>
+    <details class="exchange-rules"><summary>Trading and dividends</summary><p>At midnight UTC, you receive 0.5% of your total stock value, rounded down to whole Xergs, even while offline. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p></details>
     <div class="stk">
       <div class="stk-side">
         <div class="stk-portfolio-card" aria-live="polite">
-          <div class="stk-portfolio-label">📈 YOUR STOCK PORTFOLIO</div>
+          <div class="stk-portfolio-label">YOUR STOCK PORTFOLIO</div>
           <div class="stk-portfolio-value" id="stkPortfolioValue">—</div>
           <div class="stk-portfolio-unit">Value at the listed buy price. See the sell quote for your payout.</div>
           <div class="stk-portfolio-rule"></div>

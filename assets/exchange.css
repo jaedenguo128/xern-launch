@@ -1,0 +1,58 @@
+#page-stocks {
+  --metal: #efca84;
+  --exchange-line: #34535a;
+  max-width: 1120px;
+  font-variant-numeric: tabular-nums;
+}
+.exchange-cover {
+  display: flex;
+  align-items: center;
+  min-height: clamp(135px, 18vw, 200px);
+  padding: clamp(20px, 4vw, 48px);
+  background: linear-gradient(90deg, #071c20e6, transparent 70%), #102a2d url("./xern-exchange.webp") right center / cover no-repeat;
+  color: #fff2d5;
+  border: 1px solid var(--exchange-line);
+  border-radius: 16px;
+}
+#page-stocks .exchange-cover h2 {
+  margin: 0;
+  font: 600 clamp(33px, 5vw, 64px)/1.02 Georgia, serif;
+  letter-spacing: -.045em;
+  color: inherit;
+}
+.exchange-rules {margin: 10px 0 16px; font-size: 14px; color: var(--ink)}
+.exchange-rules summary {width: fit-content; cursor: pointer; padding: 7px 0; font-weight: 650}
+.exchange-rules p {max-width: 75ch; line-height: 1.55}
+#page-stocks .stk-portfolio-card {
+  color: #fff1cd;
+  background: linear-gradient(126deg,#22494b,#112a2c 62%,#172b2b);
+  border: 1px solid #738777;
+  border-top: 3px solid var(--metal);
+  box-shadow: none;
+}
+#page-stocks .stk-portfolio-label {color: var(--metal); letter-spacing: .12em}
+#page-stocks .stk-portfolio-unit, #page-stocks .stk-portfolio-row span {color: #d0dfda}
+#page-stocks .stk-portfolio-rule {background: #496765}
+#page-stocks .stk-list {gap: 4px}
+#page-stocks .stk-item {border-radius: 7px}
+#page-stocks .stk-item[aria-pressed=true] {background: #173a3d; color: white; border-color: #7b9d97; box-shadow: inset 3px 0 var(--metal)}
+#page-stocks .stk-item[aria-pressed=true] small {color: #dbeae7}
+#page-stocks .stk-item[aria-pressed=true] .up {color: #96e1b5}
+#page-stocks .stk-item[aria-pressed=true] .down {color: #ffa998}
+#page-stocks .stk-main {border-radius: 15px; padding: clamp(12px,2vw,24px)}
+#page-stocks .stk-price {font-size: clamp(30px,4vw,48px); letter-spacing: -.05em}
+#page-stocks .stk-chart-shell {border-color: var(--exchange-line); background: linear-gradient(135deg,#102b32,#0b1924 75%)}
+#page-stocks .stk-chart-top {color: #bed7d3}
+#page-stocks .stk-trade > div {min-width: 0; padding: 14px; border: 1px solid var(--line); border-top: 3px solid #318667; border-radius: 10px}
+#page-stocks .stk-trade > div + div {border-top-color: #b77639}
+#page-stocks .stk-trade input {min-width: 0}
+#page-stocks #buyBtn, #page-stocks #sellBtn {width:100%; min-height:44px; color:white; background:#225f4e}
+#page-stocks #sellBtn {background:#784725}
+#page-stocks :focus-visible {outline:3px solid #5cb5e6;outline-offset:2px}
+@media(max-width:760px){
+  #page-stocks {padding:12px}
+  #page-stocks .stk-list {scroll-snap-type:x proximity}
+  #page-stocks .stk-item {flex:0 0 158px;scroll-snap-align:start}
+  #page-stocks .stk-hold {text-align:left}
+  .exchange-cover {background-position: right center}
+}
