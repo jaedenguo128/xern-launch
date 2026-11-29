@@ -1,0 +1,22 @@
+#page-market .post-cover {
+  width:100%; box-sizing:border-box; display:grid; align-content:end; justify-items:start;
+  min-height:clamp(210px,27vw,330px); padding:clamp(18px,4vw,42px);
+  background:linear-gradient(90deg,#07151dea,transparent 82%),#152531 url("./winter-post.webp") center/cover;
+  color:#fff2d2; text-align:left; border:1px solid #977445; border-radius:18px;
+}
+#page-market .post-cover h2 {margin:0 0 14px;color:#fff0cd;font:600 clamp(36px,6vw,76px)/.95 Georgia,serif;letter-spacing:-.045em}
+#page-market .market-wallet {width:auto;margin:0;padding:8px 14px;border:1px solid #9c804d;background:#142025ea;color:#f4ead5;border-radius:9px;font-size:14px}
+#page-market .market-wallet strong {padding-left:8px;font-variant-numeric:tabular-nums}
+#page-market .post-links {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#page-market .post-links a {display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #546d72;border-radius:8px;background:#172b32;color:#f9eacc;font-weight:650;text-decoration:none}
+#page-market .post-links a:hover {background:#29434a}
+#page-market :focus-visible {outline:3px solid #ffcb72;outline-offset:3px}
+#page-market .market-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))!important;align-items:stretch}
+#page-market .market-grid .market-item {border:1px solid #51626b!important;border-radius:14px;background:linear-gradient(155deg,#213541,#112027 82%)!important;padding:16px;box-shadow:0 4px 12px #05151c26!important;text-align:left}
+#page-market .market-grid .market-icon {display:grid;place-items:center;overflow:hidden;min-height:140px;border-radius:9px;border:1px solid #475b61;background:radial-gradient(ellipse at 50% 75%,#42627455,transparent 70%),repeating-linear-gradient(0deg,transparent 0 19px,#adc5cc10 19px 20px),#162930;filter:none}
+#page-market .market-illustration:after {content:none}
+#page-market .market-slot-status {background:#172b30;border-color:#647773;color:#f7e6c7}
+#page-market .market-status {grid-column:1/-1}
+#page-market .market-item .go:enabled {background:#edc581!important;color:#211b14!important;border:1px solid #fad79b!important;min-height:44px}
+#page-market [id^="post-"] {scroll-margin-top:90px}
+@media(max-width:540px){#page-market .post-cover {background-position:60% center}#page-market .post-links {gap:5px}#page-market .post-links a {padding:0 10px;font-size:14px}}
