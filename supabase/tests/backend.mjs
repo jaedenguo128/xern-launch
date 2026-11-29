@@ -217,7 +217,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',100])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),104);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),103);
  await player(u);
  assert((await call('stock_trade',['FERN','sell',100])).ok);
  await admin();
@@ -226,7 +226,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',10000])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),14);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),11);
  console.log('PASS supply-based buy/sell price impact');
 
  // Changing the quoted price simulates a scheduled external move between test scenarios.
@@ -323,7 +323,7 @@ try{
  assert((await call('stock_trade',['FERN','buy',100])).ok);
  await player(u);
  const otherSale=await call('stock_trade',['FERN','sell',100]);
- assert(otherSale.value>10000,'other players can create legitimate gains');
+ assert.equal(otherSale.value,10000,'other accounts cannot inflate redemption above the reference');
  await player(v);
  assert((await call('stock_trade',['FERN','sell',100])).ok);
  await admin();
@@ -418,6 +418,31 @@ try{
  assert.equal((await call('stock_trade',['FERN','buy',1,guardQuote.unit_price,guardQuote.value+1])).error,'price_changed');
  console.log('PASS 250 mixed two-player orders, full liquidations, and exact-total race protection');
  await admin();
+ // A legacy seller can have a negative adjusted basis. Even a complete
+ // liquidation has a positive integer bid and bounded demand movement.
+ await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; update public.stock_quotes set price=100,depth=10000 where symbol='FERN'");
+ await db.query("insert into public.holdings values ($1,'FERN',1500000,150000000)",[u]);
+ await db.query("insert into xern_private.stock_position_basis values ($1,'FERN',-1000000000000000,0) on conflict(owner_id,symbol) do update set basis_value=excluded.basis_value, other_index=0",[u]);
+ await player(u);
+ const liquidation=await call('stock_quote',['FERN','sell',1500000]);
+ assert.equal(liquidation.unit_price,1);
+ assert.equal(liquidation.value,1500000);
+ assert(liquidation.price>=95 && liquidation.price<=100);
+ assert((await call('stock_trade',['FERN','sell',1500000,1,1500000])).ok);
+ for(let cycle=0;cycle<5;cycle++){
+   const purchase=await call('stock_trade',['FERN','buy',1500000]);
+   assert(purchase.ok);
+   for(const n of [1,99999,1400000]){
+     const sale=await call('stock_trade',['FERN','sell',n]);
+     assert(sale.ok && sale.value>=n);
+   }
+   await admin();
+   const end=Number((await db.query('select money from public.profiles where id=$1',[u])).rows[0].money);
+   assert(end<=purchase.money+purchase.value,'split sales must not create cash');
+   await player(u);
+ }
+ await admin();
+ console.log('PASS legacy negative basis, positive large sales, bounded impact and repeated bulk cycles');
  const oldExpansion=await readFile(new URL('../bootstrap/16_whole_stock_prices_and_outward_frontiers.sql',import.meta.url),'utf8');
  const referenceStart=oldExpansion.indexOf('create or replace function xern_private.next_exploration_plot(');
  await exec(oldExpansion.slice(referenceStart,oldExpansion.indexOf('$$;',referenceStart)+3).replace('next_exploration_plot(','next_exploration_plot_reference('));

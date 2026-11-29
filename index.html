@@ -1106,7 +1106,7 @@ input::placeholder{color:var(--muted);opacity:.8}
         <div class="stk-portfolio-card" aria-live="polite">
           <div class="stk-portfolio-label">📈 YOUR STOCK PORTFOLIO</div>
           <div class="stk-portfolio-value" id="stkPortfolioValue">—</div>
-          <div class="stk-portfolio-unit">Xergs invested at current market prices</div>
+          <div class="stk-portfolio-unit">Value at the listed buy price. See the sell quote for your payout.</div>
           <div class="stk-portfolio-rule"></div>
           <div class="stk-portfolio-row"><span>Yesterday's dividends</span><strong id="stkYesterdayDividends">—</strong></div>
           <div class="stk-portfolio-row"><span>Unrealized gain / loss</span><strong id="stkPortfolioPL">—</strong></div>
@@ -1700,7 +1700,7 @@ input::placeholder{color:var(--muted);opacity:.8}
           if(request!==stockQuoteGeneration||generation!==sessionGeneration)return;
           var quote=result.data||{};
           $(side+'Est').textContent=result.ok&&quote.ok?
-            (side==='buy'?'Estimated cost: ':'Estimated proceeds: ')+stockNumber(quote.value)+' Xergs'+(side==='buy'?' · '+stockNumber(quote.unit_price)+' per share':' · protected sell total; excludes gains from your own trades')+
+            (side==='buy'?'Estimated cost: ':'Estimated proceeds: ')+stockNumber(quote.value)+' Xergs · '+stockNumber(quote.unit_price)+' Xergs per share'+
               (!quote.can_trade?(side==='buy'?' · Affordable: ':' · Owned: ')+stockNumber(quote.affordable_shares)+' shares':''):
             'Trade quote unavailable. Try again.';
         }catch(error){
@@ -1731,7 +1731,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     if($('stkPortfolioValue'))$('stkPortfolioValue').textContent=stockNumber(tWorth)+' Xergs';
     if($('stkPortfolioPL')){var pe=$('stkPortfolioPL');pe.textContent=(tpl>=0?'+':'')+stockNumber(tpl)+' Xergs';pe.className=tpl>=0?'up':'down';}
     $("stkSum").innerHTML = owned
-      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Worth now: <b>" + stockNumber(tWorth) + "</b> Xergs<br><span class=\"" + (tpl >= 0 ? "up" : "down") + "\">" + (tpl >= 0 ? "+" : "") + stockNumber(tpl) + " Xergs</span>"
+      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(tWorth) + "</b> Xergs<br><span class=\"" + (tpl >= 0 ? "up" : "down") + "\">" + (tpl >= 0 ? "+" : "") + stockNumber(tpl) + " Xergs</span>"
       : "<b>All your stocks</b><br>You don’t own any stocks yet.";
     var c = curStock();
     if(c){
@@ -1739,7 +1739,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       $("stkName").textContent = c.name + " (" + c.symbol + ")";
       $("stkPrice").textContent = stockNumber(c.price) + " Xergs";
       var spent = stk.cost[c.symbol] || 0, worth = held * Number(c.price), pl = worth - spent;
-      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs<br>Worth now: <b>" + stockNumber(worth) + "</b> Xergs" +
+      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(worth) + "</b> Xergs" +
         (spent > 0 ? "<br><span class=\"" + (pl >= 0 ? "up" : "down") + "\">" + (pl >= 0 ? "+" : "") + stockNumber(pl) + " Xergs (" + (pl >= 0 ? "+" : "") + (pl / spent * 100).toFixed(0) + "%)</span>" : "");
     }
     stkEst();
@@ -1859,6 +1859,9 @@ input::placeholder{color:var(--muted);opacity:.8}
       if(!preview.data.can_trade){
         stkNote(side==='buy'?'This order costs '+stockNumber(preview.data.value)+' Xergs. You can afford '+stockNumber(preview.data.affordable_shares)+' shares. Use Buy Max.':
           'You own '+stockNumber(preview.data.affordable_shares)+' whole shares available to sell.',true);return;
+      }
+      if(side==='sell'&&(!Number.isSafeInteger(preview.data.value)||preview.data.value<amt)){
+        stkNote('Sale paused because the server returned an invalid payout. Refresh and try again.',true);return;
       }
       var r = await api("/rest/v1/rpc/stock_trade", "POST", { p_symbol: c.symbol, p_side: side, p_amount: amt, p_expected_price: side==="buy"?displayedBuyPrice:Number(preview.data.unit_price), p_expected_value: Number(preview.data.value) }, s.access_token);
       var d = r.data || {};
