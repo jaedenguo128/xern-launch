@@ -497,6 +497,17 @@ try{
  await player(u);const largePage=await call('warfare_map_page',[null,10000]);assert(largePage.plots.length>1000,'compact aggregation bypasses the REST row cap');
  assert.equal((await call('warfare_map_page',['invalid',10000])).ok,false);
  assert.equal((await call('warfare_map_page',[null,10001])).ok,false);
+ assert.deepEqual((await call('warfare_map_delta',[largePage.revision])).plots,[]);
+ await admin();
+ await db.query("insert into public.land_claims(country_key,country_name,owner_id,owner_name) values('plot:1:1','Delta fixture',$1,'Bravo')",[v]);
+ await player(u);
+ const incremental=await call('warfare_map_delta',[largePage.revision]);
+ assert.equal(incremental.plots.length,1);
+ assert.deepEqual(incremental.plots[0].slice(0,3),['plot:1:1',v,'Bravo']);
+ await admin(); await exec("delete from public.land_claims where country_key='plot:1:1'");
+ await player(u);assert.equal((await call('warfare_map_delta',[incremental.revision])).reset,true);
+ assert.equal((await call('warfare_map_delta',[-1])).reset,true);
+ console.log('PASS idle map refresh, incremental ownership and recovery after deletion');
  console.log('PASS compact map pagination, owner dictionaries, metadata and input bounds');
  await player(u);await assert.rejects(db.query('select * from xern_private.exploration_candidates'),/permission denied/);
  console.log('PASS loose outward cached expansion, live ownership checks and private cache access');

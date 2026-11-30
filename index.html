@@ -2218,7 +2218,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   setInterval(function(){if(!$('page-airdrops').hidden)paintAirdropCooldowns();},1000);
 
   var landMap=null, landGeoLayer=null, landPlotLayer=null, landGridCanvas=null, landGridCtx=null, landVisibleFeatures=[], landSelected=null, landFirstPlot=null, landSecondPlot=null, landMapReady=false, landMapLoading=false, landGridRendering=false, landGridRenderTimer=null, landLastGridView="";
-  var landClaimsRefreshInFlight=null, landClaimsLastApplied=0, landBuyPending=false;
+  var landClaimsRevision=null,landClaimsRefreshInFlight=null, landClaimsLastApplied=0, landBuyPending=false;
   var landFeatures=[], landCountryBounds=[], landOwnerName="commander", landUserId=null, landHoldings={}, landTool='inspect', landRallyLatLng=null, landUnitCommands={};
   /* Equal-area latitude rows: 8897 x 2832 gives ~5002.3 geographical acres per plot on a spherical Earth; game economy rounds to 5000. */ var LAND_STEP=360/8897, LAND_X_COUNT=8897, LAND_Y_COUNT=2832, LAND_BUY_PRICE=100, landRallyMarkers=null, landRallyMarkerRecords=[], landPickedMarker=null, landRallyPointMarker=null, landHomebaseMarker=null;
   function landHomebaseStorageKey(){return 'xern_homebase_'+String(landUserId||'guest');}
@@ -2249,13 +2249,31 @@ input::placeholder{color:var(--muted);opacity:.8}
     var s=landSession();if(!s||!s.access_token)return false;
     var generation=sessionGeneration;
     try{
-      var fresh={},index=nativeCreateMapIndex(fresh),lastKey=null,compact=true,first=true;
+      if(useEdge && Number.isSafeInteger(landClaimsRevision)){
+        var delta=await api('/rest/v1/rpc/warfare_map_delta?p_since='+landClaimsRevision,'GET',null,s.access_token);
+        if(generation!==sessionGeneration)return false;
+        var changes=delta.data;
+        if(delta.ok && changes && !changes.reset && Number.isSafeInteger(changes.revision) && Array.isArray(changes.plots)){
+          var active=nativeGetMapIndex(), changed=false;
+          for(var j=0;j<changes.plots.length;j++){
+            var item=changes.plots[j], plot=item[0];
+            if(Object.prototype.hasOwnProperty.call(landHoldings,plot))continue;
+            var holding={owner:item[2],owner_name:item[2],owner_id:item[1],paid:Number(item[3]),area_km2:Number(item[4]),country_name:item[5]};
+            landHoldings[plot]=holding;nativeAddMapHolding(active,plot,holding);changed=true;
+          }
+          landClaimsRevision=changes.revision;landClaimsLastApplied=Date.now();
+          if(changed){active.revision=++nativeMapRevision;troopOwnedCache={};landRenderLeaderboard();landRefreshStyles();}
+          return true;
+        }
+      }
+      var fresh={},index=nativeCreateMapIndex(fresh),lastKey=null,compact=true,first=true,baseRevision=null;
       while(true){
         var path=compact?'/rest/v1/rpc/warfare_map_page?p_limit=10000'+(lastKey===null?'':'&p_after='+encodeURIComponent(lastKey)):
           '/rest/v1/land_claims?select=country_key,country_name,owner_id,owner_name,paid,area_km2&order=country_key.asc&limit=1000'+(lastKey===null?'':'&country_key=gt.'+encodeURIComponent(lastKey));
         var r=await api(path,'GET',null,s.access_token);
         if(generation!==sessionGeneration)return false;
         if(compact&&first&&r.status===404){compact=false;continue;}
+        if(first && compact && r.data && Number.isSafeInteger(r.data.revision))baseRevision=r.data.revision;
         first=false;
         var data=r.data,rows;
         if(!r.ok||(compact?(!data||!data.ok||!Array.isArray(data.plots)||!Array.isArray(data.owners)):!Array.isArray(data))){
@@ -2273,7 +2291,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       }
       // Swap complete snapshots only; panning keeps using the previous one while loading.
       if(generation!==sessionGeneration)return false;
-      landHoldings=fresh;nativeMapIndex=index;troopOwnedCache={};landClaimsLastApplied=Date.now();landRenderLeaderboard();
+      landClaimsRevision=baseRevision;landHoldings=fresh;nativeMapIndex=index;troopOwnedCache={};landClaimsLastApplied=Date.now();landRenderLeaderboard();
       if(landOwnedCount()&&!landHomebaseKey()){var existing=landOwnedKeys()[0];if(existing)landRememberHomebase(existing);}
       landRefreshStyles();landRefreshPanel();return true;
     }catch(e){if(showMessage)$('landMsg').textContent='Could not refresh shared land ownership. Check your connection.';return false;}
@@ -2646,7 +2664,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     owner.keys.push(key);if(h._land)owner.landKeys.push(key);owner.plots++;owner.sumX+=c.x;owner.sumY+=c.y;if(key<owner.base)owner.base=key;
     var cx=Math.floor(c.x/NATIVE_CHUNK_SIZE),cy=Math.floor(c.y/NATIVE_CHUNK_SIZE),chunkKey=cx+':'+cy,chunk=index.chunks.get(chunkKey);
     if(!chunk){chunk={x:cx,y:cy,cells:[],canvas:null,stamp:''};index.chunks.set(chunkKey,chunk);}
-    chunk.cells.push(h);
+    chunk.cells.push(h);chunk.stamp=null;
   }
   function nativeGetMapIndex(){
     if(!nativeMapIndex||nativeMapIndex.source!==landHoldings){
@@ -2813,12 +2831,15 @@ input::placeholder{color:var(--muted);opacity:.8}
   function landLoadMap(){
     if(nativeCanvas){landRenderGrid();return;}
     var holder=$('worldMap');holder.innerHTML='';nativeCanvas=document.createElement('canvas');nativeCanvas.style.cssText='width:100%;height:100%;display:block;touch-action:none;cursor:grab;image-rendering:pixelated';holder.appendChild(nativeCanvas);nativeCtx=nativeCanvas.getContext('2d');
-    nativeLand.onload=function(){var mc=document.createElement('canvas');mc.width=nativeLand.naturalWidth;mc.height=nativeLand.naturalHeight;nativeMaskCtx=mc.getContext('2d',{willReadFrequently:true});nativeMaskCtx.drawImage(nativeLand,0,0);nativeMaskPixels=nativeMaskCtx.getImageData(0,0,mc.width,mc.height).data;xernCleanTinyIslands();nativeBuildSquareLand();nativeMapIndex=null;nativeStaticStamp='';nativeReady=true;landMapReady=true;landMapLoading=false;landSyncClaims(false).then(function(){landSyncOtherTroops();nativeFocusOwnIfAvailable();landRenderGrid();warfareRefreshAssets();});};
+    nativeLand.onload=function(){var mc=document.createElement('canvas');mc.width=nativeLand.naturalWidth;mc.height=nativeLand.naturalHeight;nativeMaskCtx=mc.getContext('2d',{willReadFrequently:true});nativeMaskCtx.drawImage(nativeLand,0,0);nativeMaskPixels=nativeMaskCtx.getImageData(0,0,mc.width,mc.height).data;if(!nativeSquareLand){xernCleanTinyIslands();nativeBuildSquareLand();}nativeMapIndex=null;nativeStaticStamp='';nativeReady=true;landMapReady=true;landMapLoading=false;landRenderGrid();landSyncClaimsIfStale(14000).then(function(){landSyncOtherTroops();nativeFocusOwnIfAvailable();landRenderGrid();warfareRefreshAssets();});};
     nativeLand.onerror=function(){
       landMapReady=false; landMapLoading=false;
       $('landMsg').textContent='The map image could not load. Reload the game to try again.';
     };
-    nativeLand.src=XERN_LAND_IMAGE;
+    var terrain=new Image();
+    terrain.onload=function(){nativeSquareLand=terrain;nativeLand.src=XERN_LAND_IMAGE;};
+    terrain.onerror=function(){nativeLand.src=XERN_LAND_IMAGE;};
+    terrain.src='assets/equal-area-earth.webp';
     landMap={zoomIn:function(){nativeZoom=Math.min(250,nativeZoom*1.6);landRenderGrid();},zoomOut:function(){nativeZoom=Math.max(1,nativeZoom/1.6);landRenderGrid();},setView:function(ll,z){nativeCenter={lat:ll[0],lng:ll[1]};nativeZoom=z===2?1:Math.max(1,z);landRenderGrid();},containerPointToLatLng:function(p){return nativeUnproject(p[0],p[1]);}};
     nativeCanvas.addEventListener('pointerdown',function(e){if(!e.isPrimary||e.button!==0)return;nativeDrag={id:e.pointerId,x:e.clientX,y:e.clientY,center:{...nativeCenter},moved:false};nativeCanvas.setPointerCapture(e.pointerId);});
     nativeCanvas.addEventListener('pointermove',function(e){if(!nativeDrag||nativeDrag.id!==e.pointerId)return;var dx=e.clientX-nativeDrag.x,dy=e.clientY-nativeDrag.y;if(Math.abs(dx)+Math.abs(dy)>4)nativeDrag.moved=true;var z=nativeScale();nativeCenter.lng=Math.max(-180,Math.min(180,nativeDrag.center.lng-dx/z));nativeCenter.lat=nativeInvMerc(nativeMerc(nativeDrag.center.lat)+dy/(180*nativeYScale()));landRenderGrid();});
@@ -3427,7 +3448,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       if(btns[i].getAttribute("data-page") === p) btns[i].setAttribute("aria-current", "page");
       else btns[i].removeAttribute("aria-current");
     }
-    if(p === "warfare") { teamLoad(); landLoadMap(); landRefreshPanel(); landSyncClaims(true); syncLiveWar(true); setTimeout(warfareTick,700); }
+    if(p === "warfare") { teamLoad(); landLoadMap(); landRefreshPanel(); if(landMapReady)landSyncClaimsIfStale(5000); syncLiveWar(true); setTimeout(warfareTick,700); }
   }
   function showApp(name, money){
     $("auth").hidden = true; $("app").hidden = false;
@@ -3511,7 +3532,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     $('warSellMsg').textContent='';
     stk.rows=[]; stk.hold={}; stk.cost={}; stockChartRequest++; drawChart([]); stkRenderList();
     landHoldings={};nativeMapIndex=null;nativeStaticStamp='';troopOwnedCache={};troopPositionCache={};
-    landClaimsLastApplied=0; nextBattleCheckAt=0;
+    landClaimsRevision=null;landClaimsLastApplied=0; nextBattleCheckAt=0;
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
