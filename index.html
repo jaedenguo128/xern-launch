@@ -2660,7 +2660,9 @@ input::placeholder{color:var(--muted);opacity:.8}
     h._key=key;h._x=c.x;h._y=c.y;h._land=!nativeMaskPixels||nativePlotIsLand(key);
     index.keys.push(key);
     var owner=index.owners.get(h.owner_id);
-    if(!owner){owner={id:h.owner_id,name:h.owner_name||h.owner||'Player',keys:[],landKeys:[],plots:0,sumX:0,sumY:0,base:key};index.owners.set(h.owner_id,owner);}
+    if(!owner){owner={id:h.owner_id,name:h.owner_name||h.owner||'Player',keys:[],landKeys:[],plots:0,sumX:0,sumY:0,base:key,minX:c.x,maxX:c.x,minY:c.y,maxY:c.y};index.owners.set(h.owner_id,owner);}
+    owner.minX=Math.min(owner.minX,c.x);owner.maxX=Math.max(owner.maxX,c.x);
+    owner.minY=Math.min(owner.minY,c.y);owner.maxY=Math.max(owner.maxY,c.y);
     owner.keys.push(key);if(h._land)owner.landKeys.push(key);owner.plots++;owner.sumX+=c.x;owner.sumY+=c.y;if(key<owner.base)owner.base=key;
     var cx=Math.floor(c.x/NATIVE_CHUNK_SIZE),cy=Math.floor(c.y/NATIVE_CHUNK_SIZE),chunkKey=cx+':'+cy,chunk=index.chunks.get(chunkKey);
     if(!chunk){chunk={x:cx,y:cy,cells:[],canvas:null,stamp:''};index.chunks.set(chunkKey,chunk);}
@@ -2743,17 +2745,54 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(nativeRenderQueued||!nativeCanvas||!nativeReady)return;
     nativeRenderQueued=true;requestAnimationFrame(function(){nativeRenderQueued=false;if(!document.hidden&&!$('page-warfare').hidden)nativePaintGrid();});
   }
+  var groupedRoster=null,walkersByOwner=new Map();
+  var troopSprites=new Map(),spriteSize=0,spriteRatio=0;
+  function drawCachedSoldier(ctx,w,pos,sz,ratio){
+    if(spriteSize!==sz || spriteRatio!==ratio){
+      troopSprites.clear();spriteSize=sz;spriteRatio=ratio;
+    }
+    var key=[w.unit.unit_name,w.unit.unit_type,w.unit.rarity,w.ownerId===landUserId].join('|');
+    var sprite=troopSprites.get(key);
+    if(!sprite){
+      sprite=document.createElement('canvas');
+      sprite.width=sprite.height=Math.ceil((sz*2+4)*ratio);
+      var sc=sprite.getContext('2d'),center=sprite.width/(2*ratio);
+      sc.setTransform(ratio,0,0,ratio,0,0);
+      drawXernSoldier(sc,w,{x:center,y:center},sz);
+      troopSprites.set(key,sprite);
+    }
+    var side=sprite.width/ratio;
+    ctx.drawImage(sprite,pos.x-side/2,pos.y-side/2,side,side);
+  }
+  function nativeDrawVisibleTroops(ctx,size,ratio){
+    if(groupedRoster!==nativeEnemyWalkers){
+      walkersByOwner=new Map();
+      nativeEnemyWalkers.forEach(function(w){
+        var group=walkersByOwner.get(w.ownerId);
+        if(!group){group=[];walkersByOwner.set(w.ownerId,group);}
+        group.push(w);
+      });
+      groupedRoster=nativeEnemyWalkers;
+    }
+    var owners=nativeGetMapIndex().owners;
+    var origin=nativeProject(90,-180),px=nativeScale()*360/LAND_X_COUNT;
+    var sz=Math.max(7,Math.min(22,12*Math.pow(Math.max(.15,Math.min(1.4,nativeZoom/8)),.25)));
+    walkersByOwner.forEach(function(group,id){
+      var owner=owners.get(id);
+      if(!owner || origin.x+(owner.maxX+2)*px<0 || origin.y+(owner.maxY+2)*px<0 ||
+         origin.x+(owner.minX-1)*px>size.w || origin.y+(owner.minY-1)*px>size.h)return;
+      group.forEach(function(w){
+        var pos=sharedTroopPosition(w);
+        if(pos && pos.x>=0 && pos.y>=0 && pos.x<=size.w && pos.y<=size.h)drawCachedSoldier(ctx,w,pos,sz,ratio);
+      });
+    });
+  }
   function nativePaintGrid(){
     if(!nativeCanvas||!nativeReady)return;
     var size=nativeSize(),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(size.w*dpr),h=Math.round(size.h*dpr);
     if(nativeCanvas.width!==w)nativeCanvas.width=w;if(nativeCanvas.height!==h)nativeCanvas.height=h;
     var ctx=nativeCtx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;nativeDrawStaticMap(ctx,size,dpr);
-    // Render ALL players, including self, from the identical server roster.
-    nativeEnemyWalkers.forEach(function(w){
-      var pos=sharedTroopPosition(w);if(!pos||pos.x<0||pos.y<0||pos.x>size.w||pos.y>size.h)return;
-      var sz=Math.max(7,Math.min(22,12*Math.pow(Math.max(.15,Math.min(1.4,nativeZoom/8)),.25)));
-      drawXernSoldier(ctx,w,pos,sz);
-    });
+    nativeDrawVisibleTroops(ctx,size,dpr);
     // Market purchases are authoritative Supabase rows, drawn at their owned plot.
     warfareAssets.forEach(function(a){
       if(a.kind==='tank' && a.expires_at && Date.parse(a.expires_at)<=Date.now())return;
@@ -3536,7 +3575,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
-    nativeMarkers=[]; nativeOtherTroops=[]; nativeEnemyWalkers=[]; warfareMarches=[];
+    nativeMarkers=[]; nativeOtherTroops=[]; nativeEnemyWalkers=[]; warfareMarches=[]; groupedRoster=null;walkersByOwner.clear();troopSprites.clear();
     resetAirdropGames();
     if(plinkoAnimation)cancelAnimationFrame(plinkoAnimation);
     plinkoAnimation=0; renderMines({},"status"); renderBlackjack({},"status");
