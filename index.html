@@ -267,6 +267,11 @@ input::placeholder{color:var(--muted);opacity:.8}
 .land-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
 .land-map-card,.land-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 #worldMap{width:100%;height:min(58vh,620px);min-height:360px;aspect-ratio:8897 / 2832;border:3px solid #07345b;border-radius:9px;background:#08152b;z-index:1;image-rendering:pixelated}
+.colony-map-frame,#worldMap{position:relative;min-width:0}#worldMap{overflow:hidden}
+.colony-hut{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;padding:4px 7px;font:bold 12px system-ui;color:#fff4dc;background:#302518;border:1px solid #dfb877;border-radius:7px;cursor:pointer;z-index:2}
+.colony-hut:focus-visible,.colony-hut:hover{outline:2px solid #ffe3a0;z-index:3}
+#colonyHutPanel{position:absolute;left:10px;bottom:10px;z-index:4;width:min(260px,85%);max-height:55%;overflow:auto;background:#172a36;color:#fff4dc;padding:12px 16px;border:1px solid #dfb877;border-radius:9px;font:14px/1.5 system-ui}
+#colonyHutPanel strong{display:block}#hutClose{float:right;color:inherit;background:transparent;border:0;font-size:21px;cursor:pointer}#hutRoster,#hutEquipment{white-space:pre-line}
 #worldMap .leaflet-interactive{vector-effect:non-scaling-stroke}
 .rally-marker-wrap{background:transparent;border:0}.rally-marker{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#283c50,#080e16);border:2px solid #fff;box-shadow:0 2px 8px #0009,0 0 10px rgba(80,160,255,.2);font-size:17px;line-height:1;image-rendering:auto;overflow:hidden}.rally-marker .operator-emblem{font-size:18px;filter:drop-shadow(0 2px 4px #000)}.rally-marker.common{outline:2px solid #9ca7b6}.rally-marker.rare{outline:2px solid #3c91e6}.rally-marker.epic{outline:2px solid #aa68ed}.rally-marker.legendary{outline:2px solid #e2b638}
 .leaflet-container{background:#102d52}
@@ -1182,7 +1187,13 @@ input::placeholder{color:var(--muted);opacity:.8}
       <div class="land-map-card">
         <div class="land-map-top"><strong>🗺️ Land map</strong><p>Drag to pan · scroll to zoom · pick a relative area for your homebase, then expand with your squad</p></div>
         <div class="map-tool-row" role="toolbar" aria-label="Map tools"><button class="mini active" id="mapInspect" type="button">🔍 Inspect</button><button class="mini" id="mapPick" type="button">📍 Pick spot (buy/sell here)</button><button class="mini" id="mapRally" type="button">🎯 Set rally point</button><button class="mini" id="mapZoomIn" type="button">+</button><button class="mini" id="mapZoomOut" type="button">−</button><button class="mini" id="mapWorld" type="button">🌐 World</button><button class="mini" id="mapMyLand" type="button">🏠 My land</button></div>
-        <div id="worldMap" role="application" aria-label="Interactive world map with clickable countries"></div>
+        <div class="colony-map-frame"><div id="worldMap" role="application" aria-label="Interactive world map with clickable countries"></div>
+          <aside id="colonyHutPanel" aria-labelledby="hutName" hidden>
+            <button id="hutClose" type="button" aria-label="Close colony stats">×</button>
+            <strong id="hutName"></strong><div id="hutTerritory"></div>
+            <strong id="hutTroops"></strong><div id="hutRoster"></div>
+            <strong>Equipment</strong><div id="hutEquipment"></div>
+          </aside></div>
         <div class="land-legend"><span><i class="land-dot"></i>Unclaimed land</span><span><i class="land-dot mine"></i>Your land</span><span><i class="land-dot others"></i>Other player</span><button class="mini" type="button" id="landRefresh">Refresh map</button></div><p class="land-pixel-note">Pixel Earth: each smallest square represents about 5,000 acres. Your first 100,000 acres becomes your Homebase 🏰. After that, buying is locked and your squad must expand the connected border. ◆ picked area.</p>
         <section class="territory-leaderboard" aria-labelledby="territoryLeaderboardTitle">
           <div class="territory-leaderboard-heading"><h3 id="territoryLeaderboardTitle">🏆 LAND LEADERBOARD</h3><span>Most territory owned · live claims</span></div>
@@ -2262,7 +2273,7 @@ input::placeholder{color:var(--muted);opacity:.8}
             landHoldings[plot]=holding;nativeAddMapHolding(active,plot,holding);changed=true;
           }
           landClaimsRevision=changes.revision;landClaimsLastApplied=Date.now();
-          if(changed){active.revision=++nativeMapRevision;troopOwnedCache={};landRenderLeaderboard();landRefreshStyles();}
+          if(changed){active.revision=++nativeMapRevision;landRenderLeaderboard();landRefreshStyles();}
           return true;
         }
       }
@@ -2291,7 +2302,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       }
       // Swap complete snapshots only; panning keeps using the previous one while loading.
       if(generation!==sessionGeneration)return false;
-      landClaimsRevision=baseRevision;landHoldings=fresh;nativeMapIndex=index;troopOwnedCache={};landClaimsLastApplied=Date.now();landRenderLeaderboard();
+      landClaimsRevision=baseRevision;landHoldings=fresh;nativeMapIndex=index;landClaimsLastApplied=Date.now();landRenderLeaderboard();
       if(landOwnedCount()&&!landHomebaseKey()){var existing=landOwnedKeys()[0];if(existing)landRememberHomebase(existing);}
       landRefreshStyles();landRefreshPanel();return true;
     }catch(e){if(showMessage)$('landMsg').textContent='Could not refresh shared land ownership. Check your connection.';return false;}
@@ -2375,7 +2386,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     }
   }
   function landStyle(feature){var p=feature.properties||{},h=landHoldings[p.plot_key],mine=h&&h.owner_id===landUserId,selected=landFirstPlot&&landFirstPlot.properties.plot_key===p.plot_key||landSecondPlot&&landSecondPlot.properties.plot_key===p.plot_key;return {color:selected?'#fff27a':(mine?'#24146b':(h?'#824400':'#145b2d')),weight:selected?3.5:(mine?2.5:2),opacity:1,fillColor:(h&&clanColorsByOwner[h.owner_id])||(mine?'#7657e8':(h?'#f2a33a':'#54b66a')),fillOpacity:mine?0.98:(h?0.96:0.92),interactive:true};}
-  function landRefreshStyles(){if(landMapReady){landLastGridView="";landRenderGrid();}landRefreshPanel();landRenderRallyMarkers();}
+  function landRefreshStyles(){if(landMapReady){landLastGridView="";landRenderGrid();}landRefreshPanel();}
   function landSelectPlot(plot){
     landFirstPlot=plot;landSecondPlot=null;landSelected=plot;landRefreshStyles();landRefreshPanel();
     var h=landHoldings[plot.properties.plot_key];
@@ -2389,7 +2400,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   function landCountryAt(lon,lat){for(var i=0;i<landCountryBounds.length;i++){var item=landCountryBounds[i],b=item.bounds;if(lon>=b.west&&lon<=b.east&&lat>=b.south&&lat<=b.north&&landPointInFeature(lon,lat,item.feature))return item.name;}return null;}
   // Native 2D canvas engine: no Leaflet, map tiles, or external mapping dependency.
   var nativeSquareLand=null,nativeVisualLand=null,nativeCanvas=null,nativeCtx=null,nativeLand=new Image(),nativeReady=false,nativeMaskCtx=null,nativeMaskPixels=null;
-  var nativeCenter={lng:0,lat:8},nativeZoom=1,nativeDrag=null,nativeMarkers=[],nativeOtherTroops=[],nativeEnemyWalkers=[],warfareMarches=[];
+  var nativeCenter={lng:0,lat:8},nativeZoom=1,nativeDrag=null;
   function nativeMerc(lat){return Math.sin(Math.max(-90,Math.min(90,lat))*Math.PI/180);}
   function nativeInvMerc(v){return Math.asin(Math.max(-1,Math.min(1,v)))*180/Math.PI;}
   // Resample the Earth image once into the same equal-area rows as ownership.
@@ -2458,193 +2469,84 @@ input::placeholder{color:var(--muted);opacity:.8}
   }
   function nativePlotPosition(key){var c=landPlotCoords(key);return c?nativeProject(landLat(c.y+.5),landLon(c.x+.5)):null;}
   function nativeOwnCenter(){var owner=nativeGetMapIndex().owners.get(landUserId);return owner&&owner.plots?{lng:landLon(owner.sumX/owner.plots+.5),lat:landLat(owner.sumY/owner.plots+.5)}:null;}
-  function nativeFocusOwn(){var c=nativeOwnCenter();if(!c){$('landMsg').textContent='Claim land before using My land.';return;}nativeCenter=c;nativeZoom=10;landRenderGrid();}
-  // Preserve walkers across roster refreshes. Each walker chooses its own
-  // frontier destination and never teleports back to its initial spawn.
-  function nativeFrontierKeys(ownerId){
-    var result=[], seen=new Set();
-    Object.keys(landHoldings).forEach(function(k){
-      if(landHoldings[k].owner_id!==ownerId)return;
-      if(!nativePlotIsLand(k))return;
-      if(landAdjacentKey(k).some(function(n){return !landHoldings[n]&&nativePlotIsSafe(n);})&&!seen.has(k)){seen.add(k);result.push(k);}
-    });return result;
+  function nativeFocusOwn(){var hut=colonyHuts.get(landUserId),tile=hut&&landPlotCoords(hut.plot);var c=tile?{lng:landLon(tile.x+.5),lat:landLat(tile.y+.5)}:nativeOwnCenter();if(!c){$('landMsg').textContent='Claim land before using My land.';return;}nativeCenter=c;nativeZoom=10;landRenderGrid();}
+  var colonyHuts=new Map(),hutButtons=new Map(),hutDetails=new Map();
+  var openHutId=null,hutPinned=false,hutGeneration=0,hutListRequest=0;
+  function closeHut(){
+    openHutId=null;hutPinned=false;$('colonyHutPanel').hidden=true;
   }
-  function nativePickDestination(m){
-    var owned=landHoldings, current=m.walkTo||m.key;
-    var c=landPlotCoords(current);if(!c)return current;
-    var neighbors=landAdjacentKey(current).filter(function(k){return owned[k]&&owned[k].owner_id===m.ownerId&&nativePlotIsLand(k);});
-    if(!neighbors.length)return current;
-    if(m.command==='hold')return current;
-    if(xernConfirmedRallyTarget&&m.ownerId===landUserId){var target=landPlotCoords(xernConfirmedRallyTarget);if(target){neighbors.sort(function(a,b){var aa=landPlotCoords(a),bb=landPlotCoords(b);return (Math.abs(aa.x-target.x)+Math.abs(aa.y-target.y))-(Math.abs(bb.x-target.x)+Math.abs(bb.y-target.y));});return neighbors[0];}}
-    if(m.command==='recall'){
-      var home=landPlotCoords(m.homeKey);if(home){neighbors.sort(function(a,b){var ca=landPlotCoords(a),cb=landPlotCoords(b);return (Math.abs(ca.x-home.x)+Math.abs(ca.y-home.y))-(Math.abs(cb.x-home.x)+Math.abs(cb.y-home.y));});return neighbors[0];}
-    }
-    // A frontier goal persists for many steps; once reached, pick another edge.
-    if(!m.goal||!owned[m.goal]||Math.random()<.012||m.goal===current){
-      var frontier=nativeFrontierKeys(m.ownerId);
-      if(frontier.length){
-        var sample=frontier[Math.floor(Math.random()*frontier.length)];
-        for(var i=0;i<Math.min(22,frontier.length);i++){
-          var k=frontier[Math.floor(Math.random()*frontier.length)],q=landPlotCoords(k),best=landPlotCoords(sample);
-          if(q&&best&&Math.abs(q.x-c.x)+Math.abs(q.y-c.y)<Math.abs(best.x-c.x)+Math.abs(best.y-c.y))sample=k;
-        }
-        m.goal=sample;
-      }
-    }
-    var goal=landPlotCoords(m.goal);
-    if(goal&&Math.random()<.24){
-      var distance=function(k){var q=landPlotCoords(k);return Math.abs(q.x-goal.x)+Math.abs(q.y-goal.y);};
-      var currentDistance=distance(current),better=neighbors.filter(function(k){return distance(k)<currentDistance;});
-      if(better.length){return better[Math.floor(Math.random()*better.length)];}
-    }
-    // Occasional turns and backtracking make paths less robotic.
-    var options=neighbors.filter(function(k){return k!==m.walkFrom;});
-    return (options.length?options:neighbors)[Math.floor(Math.random()*(options.length||neighbors.length))];
+  function resetHuts(){
+    hutGeneration++;hutListRequest++;closeHut();colonyHuts.clear();hutDetails.clear();
+    hutButtons.forEach(function(button){button.remove();});hutButtons.clear();
   }
-  // Render at most 50 visual troop sprites per player; real inventory is unchanged.
-  var XERN_MAX_VISIBLE_TROOPS=50;
-  function landRenderRallyMarkers(){
-    var owned=landOwnedKeys(), old=new Map(nativeMarkers.map(function(m){return [m.markerId,m];}));
-    var next=[];if(!owned.length){nativeMarkers=[];landRenderGrid();return;}
-    var safeOwned=nativeOwnerLand(landUserId);if(!safeOwned.length)return;
-    var visibleRemaining=XERN_MAX_VISIBLE_TROOPS;
-    (teamUnits||[]).filter(function(u){return !!u.stationed_plot_key&&Number(u.unit_count)>0;}).forEach(function(u){
-      var count=Math.min(visibleRemaining,Math.max(0,Math.floor(Number(u.unit_count)||0)));visibleRemaining-=count;var command=landUnitCommands[u.id]||'explore';
-      var start=nativeOwnedLandHas(u.stationed_plot_key,landUserId)?u.stationed_plot_key:safeOwned[0];
-      for(var i=0;i<count;i++){
-        var id=String(u.id)+':'+i,m=old.get(id);
-        if(m&&landHoldings[m.walkTo]&&landHoldings[m.walkTo].owner_id===landUserId){m.unit=u;m.command=command;m.homeKey=start;next.push(m);continue;}
-        var key=safeOwned[Math.floor(Math.random()*safeOwned.length)];
-        next.push({markerId:id,unit:u,ownerId:landUserId,command:command,index:i,key:key,homeKey:start,walkFrom:key,walkTo:key,walkStart:performance.now(),walkDuration:700+Math.random()*1400,goal:null});
-      }
-    });nativeMarkers=next;landRenderGrid();
+  function paintHutPanel(){
+    var hut=colonyHuts.get(openHutId);if(!hut){closeHut();return;}
+    var owner=nativeGetMapIndex().owners.get(hut.id),plots=owner?owner.plots:0;
+    $('hutName').textContent=hut.name+'’s colony';
+    $('hutTerritory').textContent=plots.toLocaleString()+' plots · '+(plots*5000).toLocaleString()+' acres';
+    $('hutTroops').textContent=Number(hut.troops).toLocaleString()+' troops';
+    var detail=hutDetails.get(hut.id),stats=detail&&detail.data;
+    var message=detail&&detail.failed?'Details unavailable. Reopen the hut to retry.':'Loading…';
+    $('hutRoster').textContent=stats?(stats.units.map(function(u){return u[2]+' × '+u[0]+' · Lv '+u[1];}).join('\n')||'No troops owned'):message;
+    $('hutEquipment').textContent=stats?(stats.equipment.map(function(a){return a[1]+' × '+assetName(a[0]);}).join('\n')||'No equipment owned'):message;
+    $('colonyHutPanel').hidden=false;
   }
-  function nativeWalkerPosition(m,now){
-    var from=m.walkFrom||m.key,to=m.walkTo||from;
-    if(!landHoldings[to]||landHoldings[to].owner_id!==m.ownerId){to=from;}
-    // Advance as many steps as necessary after background-tab pauses.
-    var steps=0;
-    while(now-m.walkStart>=m.walkDuration&&steps++<8){
-      from=to;to=nativePickDestination(m);
-      m.walkFrom=from;m.walkTo=to;m.walkStart+=m.walkDuration;
-      m.walkDuration=700+Math.random()*1400;
-      if(to===from){m.walkStart=now;break;}
-    }
-    var a=landPlotCoords(from),b=landPlotCoords(to);
-    if(!a||!b)return nativePlotPosition(m.key)||{x:-100,y:-100};
-    var t=Math.max(0,Math.min(1,(now-m.walkStart)/m.walkDuration));
-    var smooth=t*t*(3-2*t);
-    return nativeProject(landLat(a.y+.5+(b.y-a.y)*smooth),landLon(a.x+.5+(b.x-a.x)*smooth));
-  }
-  // Shared server roster: every player renders the same troop types and quantities.
-  var troopsRefreshPending=false;
-  async function landSyncOtherTroops(useEdge){
-    var session=loadSession();if(troopsRefreshPending||!session||!session.access_token)return;
-    troopsRefreshPending=true;
+  async function openHut(id,pin){
+    if(!colonyHuts.has(id)||(!pin&&hutPinned&&id!==openHutId))return;
+    if(id!==openHutId)hutPinned=false;
+    openHutId=id;if(pin)hutPinned=true;
+    paintHutPanel();
+    var entry=hutDetails.get(id),session=loadSession();
+    if(!session||(entry&&(entry.pending||Date.now()-entry.time<12000)))return;
+    entry=entry||{};hutDetails.set(id,entry);entry.pending=true;entry.failed=false;
     try{
-      var r=await api('/rest/v1/rpc/warfare_visible_troops','POST',{},session.access_token);
-      if(r.ok&&Array.isArray(r.data)){
-        nativeOtherTroops=r.data.filter(function(u){return Number(u.unit_count)>0;});
-        nativeEnemyWalkers=[];
-        var visibleByOwner=Object.create(null);
-        nativeOtherTroops.forEach(function(u){
-          var owner=String(u.owner_id),remaining=Math.max(0,XERN_MAX_VISIBLE_TROOPS-(visibleByOwner[owner]||0));
-          var count=Math.min(remaining,Math.max(0,Math.floor(Number(u.unit_count)||0)));visibleByOwner[owner]=(visibleByOwner[owner]||0)+count;
-          for(var i=0;i<count;i++)nativeEnemyWalkers.push({id:String(u.id)+':'+i,index:i,unit:u,ownerId:u.owner_id,homeKey:u.stationed_plot_key});
-        });
-        var mr=await api('/rest/v1/warfare_marches?select=unit_id,owner_id,current_plot_key,target_plot_key,last_step_at,active,mode','GET',null,session.access_token,useEdge);
-        warfareMarches=mr.ok&&Array.isArray(mr.data)?mr.data:[];
-        var marchIndex={};warfareMarches.forEach(function(m){marchIndex[m.unit_id]=m;});
-        nativeEnemyWalkers.forEach(function(w){var m=marchIndex[w.unit.id];if(m){w.homeKey=m.current_plot_key;w.march=m;}});
-        var visibleIds=new Set(nativeEnemyWalkers.map(function(w){return String(w.id);}));
-        Object.keys(troopPositionCache).forEach(function(id){if(!visibleIds.has(id))delete troopPositionCache[id];});
-        landRenderGrid();
-        if(typeof warfareRender==='function')warfareRender();
+      var result=await api('/rest/v1/rpc/colony_hut_stats','POST',{p_owner:id},session.access_token);
+      if(!result.ok||!result.data)throw Error('Unavailable');
+      entry.data=result.data;entry.time=Date.now();
+    }catch(e){entry.failed=true;}finally{
+      entry.pending=false;
+      if(openHutId===id&&hutDetails.get(id)===entry)paintHutPanel();
+    }
+  }
+  function newHutButton(id){
+    var b=document.createElement('button');b.type='button';b.className='colony-hut';
+    b.setAttribute('aria-controls','colonyHutPanel');
+    b.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')openHut(id,false);});
+    b.addEventListener('pointerleave',function(){if(!hutPinned&&openHutId===id)closeHut();});
+    b.addEventListener('focus',function(){openHut(id,false);});
+    b.addEventListener('blur',function(){if(!hutPinned&&openHutId===id)closeHut();});
+    b.addEventListener('click',function(){openHut(id,true);});
+    $('worldMap').appendChild(b);return b;
+  }
+  function renderColonyHuts(size){
+    var owners=nativeGetMapIndex().owners;
+    colonyHuts.forEach(function(hut,id){
+      var point=nativePlotPosition(hut.plot),b=hutButtons.get(id);
+      if(!owners.has(id)||!point||point.x<0||point.y<0||point.x>size.w||point.y>size.h){
+        if(b)b.hidden=true;if(openHutId===id)closeHut();return;
       }
-    }catch(e){}finally{troopsRefreshPending=false;}
+      if(!b){b=newHutButton(id);hutButtons.set(id,b);}
+      b.hidden=false;b.style.pointerEvents=landTool==='rally'?'none':'auto';
+      var label='🛖 '+hut.name+' · '+Number(hut.troops).toLocaleString();
+      if(b.textContent!==label){b.textContent=label;b.setAttribute('aria-label',hut.name+' colony, '+hut.troops+' troops');}
+      b.style.left=Math.round(point.x)+'px';b.style.top=Math.round(point.y)+'px';
+    });
   }
-  // Soldiers are VISUAL individuals, not 500 copies of the squad's station marker.
-  // Spread them over all owned land and let each independently wander locally.
-  var troopPositionCache={},troopOwnedCache={};
-  function xernTroopHash(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h>>>0;}
-  function xernTroopRandom(st){st.rng=(Math.imul(st.rng,1664525)+1013904223)>>>0;return st.rng/4294967296;}
-  function sharedTroopPosition(w){
-    var id=String(w.id),owner=w.ownerId,now=Date.now(),seed=xernTroopHash(id);
-    var index=nativeGetMapIndex(),cache=troopOwnedCache[owner];
-    if(!cache||cache.revision!==index.revision){
-      cache={revision:index.revision,plots:nativeOwnerLand(owner),set:{has:function(k){return nativeOwnedLandHas(k,owner);}}};troopOwnedCache[owner]=cache;
-    }
-    if(!cache.plots.length)return null;
-    var st=troopPositionCache[id];
-    if(!st||!cache.set.has(st.key)){
-      // Permuted indices distribute even huge stacks (500+) across the owner's territory.
-      var n=cache.plots.length,idx=Number(w.index)||0;
-      var groupSeed=xernTroopHash(String(w.unit&&w.unit.id||owner));
-      var base=(groupSeed%n+Math.floor((idx+.5)*n/Math.max(1,Number(w.unit&&w.unit.unit_count)||1)))%n;
-      var start=cache.plots[base];
-      st={key:start,next:start,started:now,duration:650+seed%1200,rng:seed||1,
-        ox:0,oy:0,tx:0,ty:0,steps:0};
-      st.ox=(xernTroopRandom(st)-.5)*.74;st.oy=(xernTroopRandom(st)-.5)*.74;
-      st.tx=st.ox;st.ty=st.oy;
-      troopPositionCache[id]=st;
-    }
-    if(now-st.started>=st.duration){
-      st.key=st.next;st.ox=st.tx;st.oy=st.ty;st.steps++;
-      var nearby=landAdjacentKey(st.key).filter(function(k){return cache.set.has(k);});
-      // Mostly roam within a plot, sometimes step into a neighboring owned plot.
-      // Independent random angles and idle periods avoid synchronized left-right lines.
-      var move=xernTroopRandom(st);
-      st.next=(nearby.length&&move>.56)?nearby[Math.floor(xernTroopRandom(st)*nearby.length)]:st.key;
-      st.tx=(xernTroopRandom(st)-.5)*.76;st.ty=(xernTroopRandom(st)-.5)*.76;
-      st.started=now;st.duration=950+Math.floor(xernTroopRandom(st)*2400);
-      // Slowly redistribute the visual crowd as territory grows; no mass reset.
-      if(st.steps%18===0&&cache.plots.length>15&&xernTroopRandom(st)<.2){
-        var newHome=cache.plots[Math.floor(xernTroopRandom(st)*cache.plots.length)];
-        st.key=newHome;st.next=newHome;st.ox=st.tx;st.oy=st.ty;
-      }
-    }
-    var a=landPlotCoords(st.key),b=landPlotCoords(st.next);if(!a||!b)return null;
-    var t=Math.max(0,Math.min(1,(now-st.started)/st.duration));t=t*t*(3-2*t);
-    var x=a.x+.5+st.ox+(b.x-a.x+st.tx-st.ox)*t;
-    var y=a.y+.5+st.oy+(b.y-a.y+st.ty-st.oy)*t;
-    if(!nativeIsLand(landLon(x),landLat(y)))return nativePlotPosition(st.key);
-    return nativeProject(landLat(y),landLon(x));
+  async function refreshColonyHuts(){
+    var s=loadSession();if(!s||!s.access_token)return;
+    var request=++hutListRequest,generation=hutGeneration;
+    try{
+      var r=await api('/rest/v1/rpc/colony_hut_list','POST',{},s.access_token);
+      if(!r.ok||!Array.isArray(r.data)||generation!==hutGeneration||request!==hutListRequest)return;
+      colonyHuts=new Map(r.data.map(function(h){return [h.id,h];}));
+      hutButtons.forEach(function(b,id){if(!colonyHuts.has(id)){b.remove();hutButtons.delete(id);hutDetails.delete(id);}});
+      var mine=colonyHuts.get(landUserId);if(mine&&landHomebaseKey()!==mine.plot)landRememberHomebase(mine.plot);
+      if(openHutId){if(colonyHuts.has(openHutId))openHut(openHutId,hutPinned);else closeHut();}
+      landRenderGrid();
+    }catch(e){}
   }
-  function drawXernSoldier(ctx,w,pos,sz){
-    var u=w.unit||{},rarity=String(u.rarity||'common').toLowerCase(),kind=String(u.unit_type||'trooper').toLowerCase();
-    var colors={common:'#aeb9ca',rare:'#43a7ff',epic:'#c083ff',legendary:'#ffc44b',mythical:'#ff668e'};
-    var typeColors={attacker:'#f04e5b',earner:'#3cdd85',defender:'#4d91ff',scout:'#ffe36e',medic:'#f5f7ff',tanker:'#ff9b48',trooper:'#b57cff'};
-    var unitName=String(u.unit_name||'').toLowerCase();
-    var armor=typeColors[kind]||(unitName.includes('attack')?'#f04e5b':unitName.includes('earn')?'#3cdd85':unitName.includes('defend')?'#4d91ff':colors[rarity])||colors.common,enemy=w.ownerId!==landUserId;
-    if(unitName==='deimos'||(rarity==='mythical'&&kind==='tanker'))armor='#ff55c8';
-    ctx.save();ctx.translate(pos.x,pos.y);ctx.lineWidth=Math.max(1,sz*.075);ctx.lineJoin='round';
-    ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,sz*.34,sz*.34,sz*.12,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#142338';ctx.fillStyle=armor;
-    // Legs, armor, helmet and distinct weapons are vector shapes, not missing emoji glyphs.
-    ctx.fillRect(-sz*.19,sz*.12,sz*.13,sz*.24);ctx.fillRect(sz*.06,sz*.12,sz*.13,sz*.24);
-    ctx.fillRect(-sz*.26,-sz*.15,sz*.52,sz*.37);ctx.strokeRect(-sz*.26,-sz*.15,sz*.52,sz*.37);
-    ctx.fillStyle='#f0c49d';ctx.beginPath();ctx.arc(0,-sz*.29,sz*.19,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-sz*.36,sz*.21,Math.PI,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#15263e';ctx.fillRect(-sz*.13,-sz*.29,sz*.26,sz*.07);
-    if(kind==='attacker'||unitName.includes('attack')){
-      ctx.fillStyle='#d93345';ctx.beginPath();ctx.moveTo(-sz*.26,-sz*.36);ctx.lineTo(-sz*.34,-sz*.63);ctx.lineTo(-sz*.06,-sz*.43);ctx.fill();
-      ctx.beginPath();ctx.moveTo(sz*.26,-sz*.36);ctx.lineTo(sz*.34,-sz*.63);ctx.lineTo(sz*.06,-sz*.43);ctx.fill();
-    }else if(kind==='earner'||unitName.includes('earn')){
-      ctx.fillStyle='#f6d65d';ctx.beginPath();ctx.arc(0,-sz*.47,sz*.11,0,Math.PI*2);ctx.fill();
-      ctx.fillRect(-sz*.13,-sz*.58,sz*.26,sz*.045);
-    }else if(kind==='defender'||unitName.includes('defend')){
-      ctx.fillStyle='#467eea';ctx.fillRect(-sz*.37,-sz*.12,sz*.17,sz*.39);ctx.strokeRect(-sz*.37,-sz*.12,sz*.17,sz*.39);
-    }else if(kind==='scout'){
-      ctx.fillStyle='#f8df69';ctx.beginPath();ctx.moveTo(-sz*.28,-sz*.42);ctx.lineTo(0,-sz*.7);ctx.lineTo(sz*.28,-sz*.42);ctx.fill();
-    }
-
-    ctx.strokeStyle=kind==='medic'?'#f5f8ff':kind==='tanker'?'#e2a14e':'#222d42';ctx.lineWidth=Math.max(2,sz*.11);
-    ctx.beginPath();ctx.moveTo(sz*.21,-sz*.04);ctx.lineTo(sz*.45,-sz*.21);ctx.stroke();
-    if(kind==='medic'){ctx.fillStyle='#fff';ctx.fillRect(-sz*.085,-sz*.06,sz*.17,sz*.05);ctx.fillRect(-sz*.025,-sz*.12,sz*.05,sz*.17);}
-    if(kind==='tanker'){ctx.strokeStyle='#d7e0f2';ctx.lineWidth=sz*.065;ctx.strokeRect(-sz*.28,-sz*.17,sz*.56,sz*.42);}
-    ctx.fillStyle=enemy?'#ff6372':'#50bcff';ctx.fillRect(-sz*.28,-sz*.57,sz*.56,Math.max(2,sz*.065));
-    ctx.restore();
-  }
+  $('hutClose').addEventListener('click',closeHut);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&openHutId)closeHut();});
   var warfareCombatFx=[];
   function warfareAddCombatFx(key,winner){
     var start=Date.now();
@@ -2712,12 +2614,6 @@ input::placeholder{color:var(--muted);opacity:.8}
       });});
       ctx.strokeStyle='rgba(242,246,255,.55)';ctx.lineWidth=Math.max(.18,Math.min(.42,px*.024));ctx.stroke();
     }
-    index.owners.forEach(function(owner){
-      if(owner.id===landUserId)return;var pos=nativePlotPosition(owner.base);if(!pos||pos.x<0||pos.y<0||pos.x>size.w||pos.y>size.h)return;
-      var label=String(owner.name).slice(0,24),fontSize=Math.max(9,Math.min(13,8+nativeZoom*.45));
-      ctx.font='bold '+fontSize+'px sans-serif';ctx.textAlign='center';var width=Math.min(180,ctx.measureText(label).width+14);
-      ctx.fillStyle='rgba(8,20,36,.84)';ctx.fillRect(pos.x-width/2,pos.y-32,width,20);ctx.fillStyle='#fff';ctx.fillText(label,pos.x,pos.y-17);
-    });
   }
   function nativeDrawStaticMap(ctx,size,dpr){
     var index=nativeGetMapIndex(),paletteStamp=JSON.stringify(clanColorsByOwner)+'|'+landUserId;
@@ -2745,54 +2641,12 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(nativeRenderQueued||!nativeCanvas||!nativeReady)return;
     nativeRenderQueued=true;requestAnimationFrame(function(){nativeRenderQueued=false;if(!document.hidden&&!$('page-warfare').hidden)nativePaintGrid();});
   }
-  var groupedRoster=null,walkersByOwner=new Map();
-  var troopSprites=new Map(),spriteSize=0,spriteRatio=0;
-  function drawCachedSoldier(ctx,w,pos,sz,ratio){
-    if(spriteSize!==sz || spriteRatio!==ratio){
-      troopSprites.clear();spriteSize=sz;spriteRatio=ratio;
-    }
-    var key=[w.unit.unit_name,w.unit.unit_type,w.unit.rarity,w.ownerId===landUserId].join('|');
-    var sprite=troopSprites.get(key);
-    if(!sprite){
-      sprite=document.createElement('canvas');
-      sprite.width=sprite.height=Math.ceil((sz*2+4)*ratio);
-      var sc=sprite.getContext('2d'),center=sprite.width/(2*ratio);
-      sc.setTransform(ratio,0,0,ratio,0,0);
-      drawXernSoldier(sc,w,{x:center,y:center},sz);
-      troopSprites.set(key,sprite);
-    }
-    var side=sprite.width/ratio;
-    ctx.drawImage(sprite,pos.x-side/2,pos.y-side/2,side,side);
-  }
-  function nativeDrawVisibleTroops(ctx,size,ratio){
-    if(groupedRoster!==nativeEnemyWalkers){
-      walkersByOwner=new Map();
-      nativeEnemyWalkers.forEach(function(w){
-        var group=walkersByOwner.get(w.ownerId);
-        if(!group){group=[];walkersByOwner.set(w.ownerId,group);}
-        group.push(w);
-      });
-      groupedRoster=nativeEnemyWalkers;
-    }
-    var owners=nativeGetMapIndex().owners;
-    var origin=nativeProject(90,-180),px=nativeScale()*360/LAND_X_COUNT;
-    var sz=Math.max(7,Math.min(22,12*Math.pow(Math.max(.15,Math.min(1.4,nativeZoom/8)),.25)));
-    walkersByOwner.forEach(function(group,id){
-      var owner=owners.get(id);
-      if(!owner || origin.x+(owner.maxX+2)*px<0 || origin.y+(owner.maxY+2)*px<0 ||
-         origin.x+(owner.minX-1)*px>size.w || origin.y+(owner.minY-1)*px>size.h)return;
-      group.forEach(function(w){
-        var pos=sharedTroopPosition(w);
-        if(pos && pos.x>=0 && pos.y>=0 && pos.x<=size.w && pos.y<=size.h)drawCachedSoldier(ctx,w,pos,sz,ratio);
-      });
-    });
-  }
   function nativePaintGrid(){
     if(!nativeCanvas||!nativeReady)return;
     var size=nativeSize(),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(size.w*dpr),h=Math.round(size.h*dpr);
     if(nativeCanvas.width!==w)nativeCanvas.width=w;if(nativeCanvas.height!==h)nativeCanvas.height=h;
     var ctx=nativeCtx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;nativeDrawStaticMap(ctx,size,dpr);
-    nativeDrawVisibleTroops(ctx,size,dpr);
+    renderColonyHuts(size);
     // Market purchases are authoritative Supabase rows, drawn at their owned plot.
     warfareAssets.forEach(function(a){
       if(a.kind==='tank' && a.expires_at && Date.parse(a.expires_at)<=Date.now())return;
@@ -2814,8 +2668,6 @@ input::placeholder{color:var(--muted);opacity:.8}
       }
       ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.fillText('⚔️',center.x,center.y-12-Math.sin(phase)*5);
     });
-    var home=landHomebaseKey(),hp=nativePlotPosition(home);
-    if(hp&&landHoldings[home]&&landHoldings[home].owner_id===landUserId){ctx.font='23px sans-serif';ctx.textAlign='center';ctx.fillText('🏰',hp.x,hp.y-8);}
     if(landRallyLatLng){var rp=nativeProject(landRallyLatLng.lat,landRallyLatLng.lng);ctx.strokeStyle='#ffda57';ctx.lineWidth=3;ctx.beginPath();ctx.arc(rp.x,rp.y,10,0,Math.PI*2);ctx.stroke();}
     if(landFirstPlot){var q=nativePlotPosition(landFirstPlot.properties.plot_key);if(q){ctx.strokeStyle='#fff27a';ctx.lineWidth=2;ctx.strokeRect(q.x-6,q.y-6,12,12);}}
     landVisibleFeatures=[];
@@ -2870,7 +2722,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   function landLoadMap(){
     if(nativeCanvas){landRenderGrid();return;}
     var holder=$('worldMap');holder.innerHTML='';nativeCanvas=document.createElement('canvas');nativeCanvas.style.cssText='width:100%;height:100%;display:block;touch-action:none;cursor:grab;image-rendering:pixelated';holder.appendChild(nativeCanvas);nativeCtx=nativeCanvas.getContext('2d');
-    nativeLand.onload=function(){var mc=document.createElement('canvas');mc.width=nativeLand.naturalWidth;mc.height=nativeLand.naturalHeight;nativeMaskCtx=mc.getContext('2d',{willReadFrequently:true});nativeMaskCtx.drawImage(nativeLand,0,0);nativeMaskPixels=nativeMaskCtx.getImageData(0,0,mc.width,mc.height).data;if(!nativeSquareLand){xernCleanTinyIslands();nativeBuildSquareLand();}nativeMapIndex=null;nativeStaticStamp='';nativeReady=true;landMapReady=true;landMapLoading=false;landRenderGrid();landSyncClaimsIfStale(14000).then(function(){landSyncOtherTroops();nativeFocusOwnIfAvailable();landRenderGrid();warfareRefreshAssets();});};
+    nativeLand.onload=function(){var mc=document.createElement('canvas');mc.width=nativeLand.naturalWidth;mc.height=nativeLand.naturalHeight;nativeMaskCtx=mc.getContext('2d',{willReadFrequently:true});nativeMaskCtx.drawImage(nativeLand,0,0);nativeMaskPixels=nativeMaskCtx.getImageData(0,0,mc.width,mc.height).data;if(!nativeSquareLand){xernCleanTinyIslands();nativeBuildSquareLand();}nativeMapIndex=null;nativeStaticStamp='';nativeReady=true;landMapReady=true;landMapLoading=false;landRenderGrid();landSyncClaimsIfStale(14000).then(function(){refreshColonyHuts();nativeFocusOwnIfAvailable();landRenderGrid();warfareRefreshAssets();});};
     nativeLand.onerror=function(){
       landMapReady=false; landMapLoading=false;
       $('landMsg').textContent='The map image could not load. Reload the game to try again.';
@@ -2894,7 +2746,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson').then(function(r){return r.json();}).then(function(data){landFeatures=data.features||[];landCountryBounds=landFeatures.map(function(f){return {feature:f,name:landCountryName(f),bounds:{west:-180,east:180,south:-90,north:90}};});}).catch(function(){});
   }
   function nativeFocusOwnIfAvailable(){if(landOwnedCount())nativeFocusOwn();else landRenderGrid();}
-  function setMapTool(tool,buttonId){landTool=tool;document.querySelectorAll('.map-tool-row button').forEach(function(b){b.classList.toggle('active',b.id===buttonId);});$('landMsg').textContent=tool==='rally'?'Click a destination, then press Apply Command to activate the rally.':'Map tool: '+(tool==='pick'?'pick a land spot':'inspect land')+'.';}
+  function setMapTool(tool,buttonId){landTool=tool;closeHut();landRenderGrid();document.querySelectorAll('.map-tool-row button').forEach(function(b){b.classList.toggle('active',b.id===buttonId);});$('landMsg').textContent=tool==='rally'?'Click a destination, then press Apply Command to activate the rally.':'Map tool: '+(tool==='pick'?'pick a land spot':'inspect land')+'.';}
   $('mapInspect').addEventListener('click',function(){setMapTool('inspect','mapInspect');});
   $('mapPick').addEventListener('click',function(){setMapTool('pick','mapPick');});
   $('mapRally').addEventListener('click',function(){setMapTool('rally','mapRally');});
@@ -3017,7 +2869,7 @@ input::placeholder{color:var(--muted);opacity:.8}
         if(errors.length)$('landMsg').textContent+=' '+errors.slice(0,2).join(', ');
         var commandNotice=$('xernCommandNotice');if(!commandNotice){commandNotice=document.createElement('div');commandNotice.id='xernCommandNotice';commandNotice.setAttribute('role','status');$('applyCommand').insertAdjacentElement('afterend',commandNotice);}
         commandNotice.textContent=successes?'📣 '+commandedTroops.toLocaleString()+' TROOPS COMMANDED':'No individual orders confirmed.';commandNotice.style.cssText='margin:10px 0;padding:14px;border:2px solid #6ee7b7;border-radius:12px;background:#123b34;color:#e2fff5;font-size:16px;font-weight:900;text-align:center;box-shadow:0 0 20px #34d39955';
-        await Promise.allSettled([landSyncOtherTroops(),teamLoad()]);landRenderGrid();return;
+        await Promise.allSettled([refreshColonyHuts(),teamLoad()]);landRenderGrid();return;
       }finally{button.disabled=false;}
     }
   });
@@ -3037,17 +2889,17 @@ input::placeholder{color:var(--muted);opacity:.8}
     syncLiveWar(true);
     if($('page-warfare').hidden||!landMapReady)return;
     landSyncClaimsIfStale(5000);
-    landSyncOtherTroops();
+    refreshColonyHuts();
     teamLoad();
   });
   setInterval(function(){
-    if(!document.hidden&&!$('page-warfare').hidden&&landMapReady&&loadSession())landSyncOtherTroops(true);
+    if(!document.hidden&&!$('page-warfare').hidden&&landMapReady&&loadSession())refreshColonyHuts();
   },12000);
   setInterval(function(){
     if(!document.hidden&&!$('page-warfare').hidden&&landMapReady&&loadSession()&&!$('warfareRoster').contains(document.activeElement))teamLoad();
   },30000);
-  // Animate rallied characters independently of server-controlled expansion cadence.
-  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(nativeMarkers.length||nativeEnemyWalkers.length))landRenderGrid();},65);
+  // Idle colonies do not need animation frames.
+  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(warfareCombatFx.length||warfareAssets.length))landRenderGrid();},65);
   $('landBuy').addEventListener('click',async function(){
     if(landBuyPending||landSalePending||landSaleWatch!==null||!landClaimsLastApplied)return;
     if(landHasHomebase()){$('landMsg').textContent='Homebase is already established. Buy buttons stay locked; your squad expands territory from here.';landRefreshPanel();return;}
@@ -3058,7 +2910,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     landBuyPending=true;$('landBuy').disabled=true;$('landMsg').textContent='Buying 100,000 acres (20 connected map pixels) near your selected area…';
     try{var r=await api('/rest/v1/rpc/land_trade','POST',{p_action:'buy',p_plot_keys:keys,p_plot_names:names},s.access_token),d=r.data||{};
       if(!r.ok||!d.ok){await landSyncClaims(false);landRefreshPanel();var why=d.error==='homebase_exists'?'Your Homebase is already established. Expand with your squad instead of buying more land.':d.error==='insufficient_funds'?'You need 100 Xergs to claim your Homebase.':d.error==='already_owned'?'Someone just claimed that area. Pick another spot.':d.error==='not_connected'?'The selected area must connect to your territory.':d.error==='invalid_plot'?'Invalid area selection.':'Could not claim your Homebase. Refresh and try again.';$('landMsg').textContent=why;return;}
-      updateXergsDisplay(d.money);landRememberHomebase(chosen.properties.plot_key);landFirstPlot=null;landSecondPlot=null;landSelected=null;await refreshClaimsAfterTrade();landRefreshPanel();$('landMsg').textContent='🏰 Homebase established: 100,000 connected acres claimed. From now on, only your squad can expand your land.';
+      updateXergsDisplay(d.money);landRememberHomebase(chosen.properties.plot_key);landFirstPlot=null;landSecondPlot=null;landSelected=null;await refreshClaimsAfterTrade();await refreshColonyHuts();landRefreshPanel();$('landMsg').textContent='🏰 Homebase established: 100,000 connected acres claimed. From now on, only your squad can expand your land.';
     }catch(e){await refreshClaimsAfterTrade();$('landMsg').textContent='Purchase outcome could not be confirmed. Check your territory before retrying.';}
     finally{landBuyPending=false;landRefreshPanel();landRenderGrid();}
   });
@@ -3172,14 +3024,6 @@ input::placeholder{color:var(--muted);opacity:.8}
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
   function teamAvatarMarkup(u){return '<img class="troop-portrait" src="'+troopArtSvg(u)+'" alt="" loading="lazy">';}
-  function landCopySpawnKeys(u,owned){
-    var count=Math.min(XERN_MAX_VISIBLE_TROOPS,Math.max(1,Math.floor(Number(u.unit_count)||1))),storeKey='xern_spawn_points_'+String(landUserId||'guest'),store={};
-    try{store=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};}catch(e){store={};}
-    var arr=Array.isArray(store[u.id])?store[u.id].slice(0,count):[];
-    for(var i=0;i<count;i++)if(!arr[i]||owned.indexOf(arr[i])<0)arr[i]=owned.length?owned[Math.floor(Math.random()*owned.length)]:u.stationed_plot_key;
-    store[u.id]=arr;try{localStorage.setItem(storeKey,JSON.stringify(store));}catch(e){}
-    return arr;
-  }
   function teamDisplayName(u){var r=String(u.rarity||'common').toLowerCase(),t=String(u.unit_type||'trooper').toLowerCase();var names={common:{medic:'Patchrunner',trooper:'Dust Scout',tanker:'Ironhide'},rare:{medic:'Pulsekeeper',trooper:'Night Ranger',tanker:'Bulwark Prime'},epic:{medic:'Aether Medic',trooper:'Riftblade',tanker:'Siegeborn'},legendary:{medic:'Phoenix Warden',trooper:'Storm Marshal',tanker:'Titan Bastion'},mythical:{tanker:'Deimos'}};return (names[r]&&names[r][t])||u.unit_name||'Squad Character';}
   function teamEsc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function teamStats(unit){return '<div class="unit-stats"><div class="unit-stat"><span>Speed</span><strong>'+Number(unit.speed)+'</strong></div><div class="unit-stat"><span>Health</span><strong>'+Number(unit.health)+'</strong></div><div class="unit-stat"><span>Land expansion</span><strong>'+(String(unit.unit_name).toLowerCase()==="deimos"?"1 plot / 3s":String(unit.rarity).toLowerCase()==="legendary"?"1 plot / 4s":String(unit.rarity).toLowerCase()==="epic"?"1 plot / 6s":String(unit.rarity).toLowerCase()==="rare"?"1 plot / 7s":"1 plot / 13s")+'</strong></div><div class="unit-stat"><span>Attack</span><strong>'+Number(unit.attack_value)+'</strong></div></div>';}
@@ -3196,7 +3040,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   async function teamLoad(){
     var s=loadSession();if(!s||!s.access_token){teamUnits=[];teamRender();teamMessage('Please log in again to load your team.',true);return;}
     $('teamRoster').innerHTML='<p class="soon">Loading your roster…</p>';
-    try{var r=await api('/rest/v1/team_units?select=id,unit_name,rarity,unit_type,speed,health,claim_power,attack_value,unit_count,stationed_plot_key,gold_per_hour,level,duplicate_tokens,created_at&order=created_at.desc', 'GET',null,s.access_token);if(!r.ok)throw new Error(errText(r.data)||'Could not load roster');teamUnits=Array.isArray(r.data)?r.data:[];landRenderRallyMarkers();refreshColonyRallyStatus();var pr=await fetchProfile(s,'gold');if(pr.ok&&Array.isArray(pr.data)&&pr.data[0])updateGoldDisplay(pr.data[0].gold);teamRender();}
+    try{var r=await api('/rest/v1/team_units?select=id,unit_name,rarity,unit_type,speed,health,claim_power,attack_value,unit_count,stationed_plot_key,gold_per_hour,level,duplicate_tokens,created_at&order=created_at.desc', 'GET',null,s.access_token);if(!r.ok)throw new Error(errText(r.data)||'Could not load roster');teamUnits=Array.isArray(r.data)?r.data:[];landRenderGrid();refreshColonyRallyStatus();var pr=await fetchProfile(s,'gold');if(pr.ok&&Array.isArray(pr.data)&&pr.data[0])updateGoldDisplay(pr.data[0].gold);teamRender();}
     catch(e){$('teamRoster').innerHTML='<p class="soon">Could not load your roster. Try reopening Team.</p>';teamMessage('Roster could not be loaded. Check the connection and try again.',true);}
   }
   var xernTroopQuantities=Object.create(null);
@@ -3227,7 +3071,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     var totalTroopsOwned=teamUnits.reduce(function(n,u){return n+Math.max(0,Number(u.unit_count)||0);},0);
     var income=teamUnits.reduce(function(n,u){return n+(ownedPlots.has(u.stationed_plot_key)?Math.max(0,Number(u.unit_count)||0)*Math.max(0,Number(u.gold_per_hour)||0):0);},0);
     $('warfareIncome').textContent=income.toLocaleString()+' Gold/hr';
-    var afterEl=$('landTroopsAfter');if(afterEl){var deployedPreview=teamUnits.reduce(function(n,u){return n+(ownedPlots.has(u.stationed_plot_key)?Math.max(0,Number(u.unit_count)||0):0);},0);afterEl.textContent=Math.min(XERN_MAX_VISIBLE_TROOPS,deployedPreview).toLocaleString()+' troop sprites shown (of '+deployedPreview.toLocaleString()+' deployed)';}
+    var afterEl=$('landTroopsAfter');if(afterEl){var deployedPreview=teamUnits.reduce(function(n,u){return n+(ownedPlots.has(u.stationed_plot_key)?Math.max(0,Number(u.unit_count)||0):0);},0);afterEl.textContent=deployedPreview.toLocaleString()+' troops deployed';}
     var chart=$('warfareCharacterChart');
     if(chart){
       // Inventory is authoritative: a troop remains owned even when its land is sold.
@@ -3570,12 +3414,12 @@ input::placeholder{color:var(--muted);opacity:.8}
     clearTimeout(landSaleWatch); landSaleWatch=null; $('warSellBtn').disabled=false;
     $('warSellMsg').textContent='';
     stk.rows=[]; stk.hold={}; stk.cost={}; stockChartRequest++; drawChart([]); stkRenderList();
-    landHoldings={};nativeMapIndex=null;nativeStaticStamp='';troopOwnedCache={};troopPositionCache={};
+    landHoldings={};nativeMapIndex=null;nativeStaticStamp='';
     landClaimsRevision=null;landClaimsLastApplied=0; nextBattleCheckAt=0;
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
-    nativeMarkers=[]; nativeOtherTroops=[]; nativeEnemyWalkers=[]; warfareMarches=[]; groupedRoster=null;walkersByOwner.clear();troopSprites.clear();
+    resetHuts();
     resetAirdropGames();
     if(plinkoAnimation)cancelAnimationFrame(plinkoAnimation);
     plinkoAnimation=0; renderMines({},"status"); renderBlackjack({},"status");

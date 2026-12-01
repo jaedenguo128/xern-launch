@@ -143,6 +143,7 @@ try{
  for(const k of [...keys,...enemy])assert((await db.query('select xern_private.safe_plot($1) valid',[k])).rows[0].valid,k);
  await player(u);
  assert((await call('land_trade',['buy',keys,labels])).ok);
+ assert.equal((await call('colony_hut_list'))[0].plot,keys[0]);
  assert.equal((await call('land_trade',['buy',enemy,labels])).error,'homebase_exists');
  const crate=await call('team_open_crate',['bronze']);assert(crate.ok);
  assert.equal(crate.unit.unit_count,0);
@@ -158,6 +159,7 @@ try{
  assert.equal((await db.query("select count(*)::integer n from public.warfare_marches where unit_id=$1",[unit])).rows[0].n,0);
  await player(u);
  assert((await call('team_trade_units',[unit,2,'buy'])).ok);
+ assert.equal((await call('colony_hut_stats',[u])).units[0][2],2);
  assert((await call('warfare_command',[unit,'hold'])).ok);
  assert((await call('warfare_set_explore',[unit])).ok);
  assert((await call('warfare_set_march',[unit,keys[1]])).ok);
@@ -173,6 +175,7 @@ try{
  assert((await call('xern_start_sell_all_land')).ok);
  const sale=await call('xern_sell_all_land_status');assert.equal(sale.status,'done');
  assert.equal(sale.remaining,0);
+ assert.deepEqual(await call('colony_hut_list'),[]);
  assert((await call('land_trade',['buy',keys,labels])).ok);
  assert((await call('xern_clan_action',['create','The Alpha Clan',false,null,null])).ok);
  assert((await call('xern_clan_action',['invite',null,null,null,'Bravo'])).ok);

@@ -25,7 +25,7 @@ const state={
   nativeCenter:{lng:0,lat:0},nativeZoom:10,nativeSquareLand:{},nativeMaskPixels:null,
   LAND_X_COUNT:8897,LAND_Y_COUNT:2832,devicePixelRatio:1,
   landUserId:'a',landHoldings:{},clanColorsByOwner:{a:'#a348d9',b:'#40a0f0',c:'#e0c050'},
-  nativeEnemyWalkers:[],warfareAssets:[],warfareCombatFx:[],landRallyLatLng:null,landFirstPlot:null,
+  renderColonyHuts:()=>{},warfareAssets:[],warfareCombatFx:[],landRallyLatLng:null,landFirstPlot:null,
   document:{hidden:false,createElement:()=>makeCanvas()},$:(id)=>({hidden:false}),
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
   landHomebaseKey:()=>'',nativePlotIsLand:()=>true,
@@ -79,23 +79,3 @@ assert.equal(state.nativeGetMapIndex().owners.size,1);
 assert.equal(state.nativeOwnerLand('a').length,0);
 assert.equal(state.nativeOwnerLand('b').length,1);
 console.log('PASS 300k-claim chunk rendering, no full-world frame scans, bitmap reuse, drag coalescing, colors and ownership replacement');
-
-// A zoomed-in viewport need only advance the visible colony's walkers.
-state.landHoldings={};state.nativeEnemyWalkers=[];
-for(let i=0;i<100;i++){
-  const ownerId='owner'+i,x=i===0?4000:i+1;
-  state.landHoldings['plot:'+x+':1250']={owner_id:ownerId,owner_name:ownerId};
-  for(let j=0;j<50;j++)state.nativeEnemyWalkers.push({ownerId});
-}
-state.nativeCenter={lng:state.landLon(4000),lat:state.landLat(1250)};
-let visits=0;state.sharedTroopPosition=()=>{visits++;return null;};
-state.nativePaintGrid();
-assert.equal(visits,50);
-console.log('PASS 100-owner viewport visits 50 of 5000 troops');
-let vectorPaints=0;state.drawXernSoldier=()=>vectorPaints++;
-const troop={ownerId:'owner0',unit:{unit_name:'Scout',unit_type:'scout',rarity:'common'}};
-state.nativeEnemyWalkers=Array(100).fill(troop);
-state.sharedTroopPosition=()=>({x:100,y:100});
-state.nativePaintGrid();state.nativePaintGrid();
-assert.equal(vectorPaints,1);
-console.log('PASS identical visible soldier artwork rasterized once across frames');
