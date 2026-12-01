@@ -1187,6 +1187,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       <div class="land-map-card">
         <div class="land-map-top"><strong>🗺️ Land map</strong><p>Drag to pan · scroll to zoom · pick a relative area for your homebase, then expand with your squad</p></div>
         <div class="map-tool-row" role="toolbar" aria-label="Map tools"><button class="mini active" id="mapInspect" type="button">🔍 Inspect</button><button class="mini" id="mapPick" type="button">📍 Pick spot (buy/sell here)</button><button class="mini" id="mapRally" type="button">🎯 Set rally point</button><button class="mini" id="mapZoomIn" type="button">+</button><button class="mini" id="mapZoomOut" type="button">−</button><button class="mini" id="mapWorld" type="button">🌐 World</button><button class="mini" id="mapMyLand" type="button">🏠 My land</button></div>
+        <label for="inspectColony">View a colony hut</label> <select id="inspectColony"><option value="">Choose a colony</option></select>
         <div class="colony-map-frame"><div id="worldMap" role="application" aria-label="Interactive world map with clickable countries"></div>
           <aside id="colonyHutPanel" aria-labelledby="hutName" hidden>
             <button id="hutClose" type="button" aria-label="Close colony stats">×</button>
@@ -2473,10 +2474,10 @@ input::placeholder{color:var(--muted);opacity:.8}
   var colonyHuts=new Map(),hutButtons=new Map(),hutDetails=new Map();
   var openHutId=null,hutPinned=false,hutGeneration=0,hutListRequest=0;
   function closeHut(){
-    openHutId=null;hutPinned=false;$('colonyHutPanel').hidden=true;
+    openHutId=null;hutPinned=false;$('inspectColony').value='';$('colonyHutPanel').hidden=true;
   }
   function resetHuts(){
-    hutGeneration++;hutListRequest++;closeHut();colonyHuts.clear();hutDetails.clear();
+    hutGeneration++;hutListRequest++;closeHut();$('inspectColony').length=1;colonyHuts.clear();hutDetails.clear();
     hutButtons.forEach(function(button){button.remove();});hutButtons.clear();
   }
   function paintHutPanel(){
@@ -2494,7 +2495,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   async function openHut(id,pin){
     if(!colonyHuts.has(id)||(!pin&&hutPinned&&id!==openHutId))return;
     if(id!==openHutId)hutPinned=false;
-    openHutId=id;if(pin)hutPinned=true;
+    openHutId=id;$('inspectColony').value=id;if(pin)hutPinned=true;
     paintHutPanel();
     var entry=hutDetails.get(id),session=loadSession();
     if(!session||(entry&&(entry.pending||Date.now()-entry.time<12000)))return;
@@ -2527,8 +2528,8 @@ input::placeholder{color:var(--muted);opacity:.8}
       }
       if(!b){b=newHutButton(id);hutButtons.set(id,b);}
       b.hidden=false;b.style.pointerEvents=landTool==='rally'?'none':'auto';
-      var label='🛖 '+hut.name+' · '+Number(hut.troops).toLocaleString();
-      if(b.textContent!==label){b.textContent=label;b.setAttribute('aria-label',hut.name+' colony, '+hut.troops+' troops');}
+      var label='🛖 '+hut.name;
+      if(b.textContent!==label){b.textContent=label;b.setAttribute('aria-label','View '+hut.name+' colony');}
       b.style.left=Math.round(point.x)+'px';b.style.top=Math.round(point.y)+'px';
     });
   }
@@ -2540,11 +2541,22 @@ input::placeholder{color:var(--muted);opacity:.8}
       if(!r.ok||!Array.isArray(r.data)||generation!==hutGeneration||request!==hutListRequest)return;
       colonyHuts=new Map(r.data.map(function(h){return [h.id,h];}));
       hutButtons.forEach(function(b,id){if(!colonyHuts.has(id)){b.remove();hutButtons.delete(id);hutDetails.delete(id);}});
+      var picker=$('inspectColony');
+      var sorted=Array.from(colonyHuts.values()).sort(function(a,b){return a.name.localeCompare(b.name);});
+      if(picker.length!==sorted.length+1||sorted.some(function(h,i){var o=picker.options[i+1];return o.value!==h.id||o.text!==h.name;})){
+        picker.length=1;sorted.forEach(function(h){picker.add(new Option(h.name,h.id));});picker.value=openHutId||'';
+      }
       var mine=colonyHuts.get(landUserId);if(mine&&landHomebaseKey()!==mine.plot)landRememberHomebase(mine.plot);
       if(openHutId){if(colonyHuts.has(openHutId))openHut(openHutId,hutPinned);else closeHut();}
       landRenderGrid();
     }catch(e){}
   }
+  $('inspectColony').addEventListener('change',function(){
+    var hut=colonyHuts.get(this.value);if(!hut){closeHut();return;}
+    var tile=landPlotCoords(hut.plot);if(!tile)return;
+    nativeCenter={lng:landLon(tile.x+.5),lat:landLat(tile.y+.5)};nativeZoom=10;
+    landRenderGrid();openHut(hut.id,true);
+  });
   $('hutClose').addEventListener('click',closeHut);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&openHutId)closeHut();});
   var warfareCombatFx=[];
@@ -2629,13 +2641,6 @@ input::placeholder{color:var(--muted);opacity:.8}
     }
     ctx.drawImage(nativeStaticLayer,0,0,size.w,size.h);
   }
-  function nativeEquipmentPlot(a){
-    if((a.kind!=='tank'&&a.kind!=='truck')||a.owner_id!==landUserId)return a.plot_key;
-    var owned=nativeOwnerLand(landUserId);if(!owned.length)return a.plot_key;
-    var start=Math.floor(Date.now()/3500+Number(a.id||0));
-    for(var i=0;i<Math.min(32,owned.length);i++){var key=owned[(start+i)%owned.length];if(nativePlotIsSafe(key))return key;}
-    return a.plot_key;
-  }
   function landScheduleGridRender(){landRenderGrid();}
   function landRenderGrid(){
     if(nativeRenderQueued||!nativeCanvas||!nativeReady)return;
@@ -2649,12 +2654,9 @@ input::placeholder{color:var(--muted);opacity:.8}
     renderColonyHuts(size);
     // Market purchases are authoritative Supabase rows, drawn at their owned plot.
     warfareAssets.forEach(function(a){
-      if(a.kind==='tank' && a.expires_at && Date.parse(a.expires_at)<=Date.now())return;
-      if(!a.plot_key)return;
-      var displayKey=nativeEquipmentPlot(a);var pos=nativePlotPosition(displayKey);if(!pos||pos.x<0||pos.y<0||pos.x>size.w||pos.y>size.h)return;
-      drawXernEquipment(ctx,a,pos);return;
-      ctx.textAlign='center';ctx.font='bold '+Math.max(17,Math.min(29,18+nativeZoom*.5))+'px sans-serif';
-      ctx.shadowColor=a.kind==='tower'?'#38d9ff':a.kind==='tank'?'#e5b04a':'#5bf098';ctx.shadowBlur=11;if(a.kind==='tank'){var tx=pos.x,ty=pos.y-12;ctx.fillStyle='#263b32';ctx.strokeStyle='#e4b95e';ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(tx-17,ty+7,34,12,5);ctx.fill();ctx.stroke();ctx.fillStyle='#719a68';ctx.fillRect(tx-12,ty+2,24,11);ctx.fillStyle='#b3cf9b';ctx.fillRect(tx-5,ty-3,12,8);ctx.fillStyle='#c7d6b4';ctx.fillRect(tx+4,ty-1,21,4);ctx.fillStyle='#141d20';for(var wi=-12;wi<=12;wi+=8){ctx.beginPath();ctx.arc(tx+wi,ty+13,2.8,0,Math.PI*2);ctx.fill();}}else ctx.fillText(({tower:'⚡',bush:'🌵',radar:'📡',truck:'🚚',fortress:'🧱',mine:'⛏️'})[a.kind]||'📍',pos.x,pos.y-5);ctx.shadowBlur=0;
+      if(a.kind==='tank'||a.kind==='truck'||!a.plot_key)return;
+      var pos=nativePlotPosition(a.plot_key);
+      if(pos&&pos.x>=0&&pos.y>=0&&pos.x<=size.w&&pos.y<=size.h)drawXernEquipment(ctx,a,pos);
     });
     // Lightweight battle physics: opposing forces collide, recoil, and emit sparks.
     warfareCombatFx=warfareCombatFx.filter(function(f){return Date.now()-f.start<2600;});
@@ -2899,7 +2901,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(!document.hidden&&!$('page-warfare').hidden&&landMapReady&&loadSession()&&!$('warfareRoster').contains(document.activeElement))teamLoad();
   },30000);
   // Idle colonies do not need animation frames.
-  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(warfareCombatFx.length||warfareAssets.length))landRenderGrid();},65);
+  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(warfareCombatFx.length||warfareAssets.some(function(a){return a.kind!=='tank'&&a.kind!=='truck';})))landRenderGrid();},65);
   $('landBuy').addEventListener('click',async function(){
     if(landBuyPending||landSalePending||landSaleWatch!==null||!landClaimsLastApplied)return;
     if(landHasHomebase()){$('landMsg').textContent='Homebase is already established. Buy buttons stay locked; your squad expands territory from here.';landRefreshPanel();return;}

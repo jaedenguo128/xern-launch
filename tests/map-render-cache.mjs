@@ -79,3 +79,10 @@ assert.equal(state.nativeGetMapIndex().owners.size,1);
 assert.equal(state.nativeOwnerLand('a').length,0);
 assert.equal(state.nativeOwnerLand('b').length,1);
 console.log('PASS 300k-claim chunk rendering, no full-world frame scans, bitmap reuse, drag coalescing, colors and ownership replacement');
+
+const equipmentDraws=[];
+state.drawXernEquipment=(_ctx,asset)=>equipmentDraws.push(asset.kind);
+state.warfareAssets=['tank','truck','tower'].map(kind=>({kind,plot_key:'plot:4000:1250'}));
+state.nativePaintGrid();
+assert.deepEqual(equipmentDraws,['tower']);
+console.log('PASS mobile units stay off the warfare map while buildings remain visible');
