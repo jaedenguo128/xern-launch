@@ -813,6 +813,9 @@ input::placeholder{color:var(--muted);opacity:.8}
 #page-warfare .war-console-bank .land-stat>strong{font-variant-numeric:tabular-nums}
 #page-warfare .war-console-bank select{width:100%;padding:8px;color:#dcf1da;background:#12221a;border:1px solid #738674;border-radius:3px}
 #page-warfare #applyCommand{background:linear-gradient(#ecd399,#c8aa68);color:#25271e;border:2px outset #e5d1a3;border-radius:4px;min-height:44px;text-transform:uppercase;letter-spacing:.06em}
+</style><style>
+#worldMap .colony-hut{box-sizing:border-box;min-width:0;min-height:0;width:max-content;max-width:96px;padding:2px 4px;font:600 11px/1.2 system-ui;letter-spacing:normal;border-radius:4px;overflow:hidden;text-overflow:ellipsis}
+#worldMap.wide-map-view .colony-hut{max-width:60px;padding:1px 3px;font-size:9px}
 </style></head>
 <body>
 
@@ -2582,6 +2585,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     $('worldMap').appendChild(b);return b;
   }
   function renderColonyHuts(size){
+    $('worldMap').classList.toggle('wide-map-view',nativeZoom<=4);
     var owners=nativeGetMapIndex().owners;
     colonyHuts.forEach(function(hut,id){
       var point=nativePlotPosition(hut.plot),b=hutButtons.get(id);
@@ -2708,17 +2712,19 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(nativeRenderQueued||!nativeCanvas||!nativeReady)return;
     nativeRenderQueued=true;requestAnimationFrame(function(){nativeRenderQueued=false;if(!document.hidden&&!$('page-warfare').hidden)nativePaintGrid();});
   }
+  var visibleEquipment=false;
   function nativePaintGrid(){
     if(!nativeCanvas||!nativeReady)return;
     var size=nativeSize(),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(size.w*dpr),h=Math.round(size.h*dpr);
     if(nativeCanvas.width!==w)nativeCanvas.width=w;if(nativeCanvas.height!==h)nativeCanvas.height=h;
     var ctx=nativeCtx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;nativeDrawStaticMap(ctx,size,dpr);
     renderColonyHuts(size);
+    visibleEquipment=false;
     // Market purchases are authoritative Supabase rows, drawn at their owned plot.
     warfareAssets.forEach(function(a){
       if(a.kind==='tank'||a.kind==='truck'||!a.plot_key)return;
       var pos=nativePlotPosition(a.plot_key);
-      if(pos&&pos.x>=0&&pos.y>=0&&pos.x<=size.w&&pos.y<=size.h)drawXernEquipment(ctx,a,pos);
+      if(pos&&pos.x>=0&&pos.y>=0&&pos.x<=size.w&&pos.y<=size.h){visibleEquipment=true;drawXernEquipment(ctx,a,pos); }
     });
     // Lightweight battle physics: opposing forces collide, recoil, and emit sparks.
     warfareCombatFx=warfareCombatFx.filter(function(f){return Date.now()-f.start<2600;});
@@ -2963,7 +2969,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(!document.hidden&&!$('page-warfare').hidden&&landMapReady&&loadSession()&&!$('warfareRoster').contains(document.activeElement))teamLoad();
   },30000);
   // Idle colonies do not need animation frames.
-  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(warfareCombatFx.length||warfareAssets.some(function(a){return a.kind!=='tank'&&a.kind!=='truck';})))landRenderGrid();},65);
+  setInterval(function(){if(!document.hidden&&!$('page-warfare').hidden&&nativeReady&&(warfareCombatFx.length||visibleEquipment))landRenderGrid();},65);
   $('landBuy').addEventListener('click',async function(){
     if(landBuyPending||landSalePending||landSaleWatch!==null||!landClaimsLastApplied)return;
     if(landHasHomebase()){$('landMsg').textContent='Homebase is already established. Buy buttons stay locked; your squad expands territory from here.';landRefreshPanel();return;}
