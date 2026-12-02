@@ -761,7 +761,27 @@ input::placeholder{color:var(--muted);opacity:.8}
 #page-airdrops .crate-progress{background:#192530;border-color:#97764e}
 #page-airdrops .crate-progress span{background:repeating-linear-gradient(120deg,#f2ab50 0 10px,#ffcf79 10px 18px)}
 #page-airdrops .crate-art[data-sealed=true]{font-size:0;width:102px;height:78px;border:4px solid #62402e;border-radius:8px;background:linear-gradient(90deg,transparent 12%,#b9c2bf 12% 19%,transparent 19% 81%,#b9c2bf 81% 88%,transparent 88%),repeating-linear-gradient(0deg,#996139 0 15px,#613f2f 15px 18px);box-shadow:inset 0 4px #e4aa67,inset 0 -5px #4f382f,0 7px 0 #08131c}
-#page-airdrops .crate-art[data-sealed=true]::after{content:'◆';font:900 26px/1 system-ui;color:#ffd286;background:#3a4141;border:2px solid #abaca0;padding:2px 5px;border-radius:4px}</style></head>
+#page-airdrops .crate-art[data-sealed=true]::after{content:'◆';font:900 26px/1 system-ui;color:#ffd286;background:#3a4141;border:2px solid #abaca0;padding:2px 5px;border-radius:4px}</style><style>/* Xern casino room */
+#page-casino{--sea:#211b20;--panel:#24302e;--ink:#fff2d4;--muted:#e4d4bc;--brass:#f1cc81;--line:#816b49;color:var(--ink);border:2px solid #9b7951;border-radius:17px;background:#301821}
+#page-casino .casino-sidebar{background:repeating-linear-gradient(90deg,#35141e,#571d2a 17px,#35141e 34px);border-color:#b59460}
+#page-casino .casino-sidebar h3{font:700 24px Georgia,serif;letter-spacing:.12em;text-align:center;padding:14px 5px;border-block:3px double #b79a68;color:#ffe6ad}
+#page-casino .c-nav-btn{background:#301a21;color:#fff0d4;border:1px solid #825b54}
+#page-casino .c-nav-btn.active{background:#f2d191;color:#33201b;border-color:#fff0cf}
+#page-casino .casino-stage{min-width:0;background:radial-gradient(ellipse at 18% 0%,#d6a86442,transparent 37%),radial-gradient(ellipse at 82% 0%,#d6a86442,transparent 37%),repeating-linear-gradient(45deg,transparent 0 24px,#cb905f13 24px 26px,transparent 26px 50px),repeating-linear-gradient(-45deg,transparent 0 24px,#cb905f13 24px 26px,transparent 26px 50px),#421e2a}
+#page-casino .casino-stage>div:first-child{box-sizing:border-box;box-shadow:inset 0 0 0 3px #322329,0 4px 10px #180e1660}
+#page-casino .casino-game{box-sizing:border-box;padding:clamp(12px,2vw,25px);border:6px solid #513229;border-radius:22px;outline:1px solid #d3ad70;background:radial-gradient(ellipse at 50% 24%,#246052,#10382e 74%);box-shadow:inset 0 0 0 2px #9a8357,0 12px 22px #170e1690}
+#page-casino .casino-game h2{font:700 clamp(27px,4vw,42px) Georgia,serif;letter-spacing:.015em;color:#ffdf9e;text-shadow:0 2px 1px #10281e}
+#page-casino .c-bet-bar{flex-wrap:wrap}
+#page-casino .go:not(:disabled){background:linear-gradient(#f6dfa8,#d8af65)!important;color:#34261a;border:1px solid #f5ddad}
+#page-casino #plinko-canvas{max-width:100%;height:auto;box-sizing:border-box;background:radial-gradient(ellipse at top,#35364a,#141625 80%);border:4px ridge #b59460}
+#page-casino .mine-card:not(.revealed):not(.bomb):not(.gem){border:3px double #c5aa73;background:repeating-linear-gradient(45deg,#422536 0 4px,#512b3d 4px 8px);box-shadow:inset 0 0 0 3px #30212c}
+#page-casino .dice-slider-box{padding:16px;box-sizing:border-box;border-block:2px solid #ab9569;background:#13362d}
+#page-casino .dice-res{min-width:90px;padding:4px 16px;border:3px double #d7b57f;border-radius:14px;background:#271e23;color:#ffdb98;font-variant-numeric:tabular-nums}
+#page-casino .bj-table{box-sizing:border-box;border:4px double #d1ac6e;border-radius:14px 14px 32% 32% / 14px 14px 14% 14%;background:radial-gradient(ellipse at center,#22614e,#103a32);color:#fff0d4}
+#page-casino .bj-cards .card{background:linear-gradient(135deg,#fffdf3,#eee3cc);border:3px double #c6bba5;box-shadow:0 4px 7px #09291e99;font-family:Georgia,serif}
+#page-casino .card.red{color:#9a2438}
+#page-casino :focus-visible{outline:3px solid #ffdf98;outline-offset:2px}
+@media(max-width:768px){#page-casino .casino-sidebar{box-sizing:border-box;width:100%;flex-wrap:wrap}#page-casino .casino-stage{padding:14px 9px}#page-casino .mines-grid{gap:6px}}</style></head>
 <body>
 
 <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
@@ -898,7 +918,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   <!-- CASINO PAGE WITH SIDEBAR & PLAYABLE GAMES -->
   <section class="page" id="page-casino" hidden>
     <aside class="casino-sidebar">
-      <h3>🎮 CASINO</h3>
+      <h3>XERN CASINO</h3>
       <button class="c-nav-btn active" data-cgame="plinko">🎯 Plinko</button>
       <button class="c-nav-btn" data-cgame="bomb">💣 Bomb (3 Mines)</button>
       <button class="c-nav-btn" data-cgame="dice">🎲 1 - 100</button>
@@ -1464,7 +1484,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     pCtx.clearRect(0, 0, 520, 440);
     
     // Pegs
-    pCtx.fillStyle = "#9FB3D6";
+    pCtx.fillStyle = "#eacb90";
     pPegs.forEach(function(p) {
       pCtx.beginPath(); 
       pCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); 
