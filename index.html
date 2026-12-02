@@ -743,7 +743,25 @@ input::placeholder{color:var(--muted);opacity:.8}
 @keyframes merchant-wave{0%,12%,56%,100%{transform:rotate(0deg)}23%,44%{transform:rotate(-17deg)}34%{transform:rotate(9deg)}}
 @media(max-width:760px){#page-market .xmas-post-row{grid-template-columns:1fr}#page-market .merchant-stall{width:min(78%,280px)}}
 @media(prefers-reduced-motion:reduce){.merchant-wave{animation:none}}
-</style></head>
+</style><style>/* Airdrop arcade cabinets */
+#page-airdrops .airdrop-card{--accent:#ffc87b;min-width:0;border:1px solid #516675;border-top:3px solid var(--accent);border-radius:18px;background:linear-gradient(155deg,#223646,#0d1c28 78%)!important;color:#f2f7fa;box-shadow:0 9px 20px #07152145}
+#page-airdrops [data-airdrop=deck]{--accent:#ccb2ff}#page-airdrops [data-airdrop=spin]{--accent:#ffb47d}#page-airdrops [data-airdrop=bounce]{--accent:#77dded}#page-airdrops [data-airdrop=target]{--accent:#8fe0a4}#page-airdrops [data-airdrop=reaction]{--accent:#ffc966}
+#page-airdrops .airdrop-card h3{color:var(--accent)!important;text-shadow:none}
+#page-airdrops .game-stage{box-sizing:border-box;padding:14px 8px;border-radius:12px;border:1px solid #486071;background:radial-gradient(ellipse at 50% 60%,#304653 0,transparent 70%),repeating-linear-gradient(0deg,transparent 0 19px,#46607030 19px 20px),#111e2a}
+#page-airdrops .pick-card:not(.card-open):not(.card-matched){color:#ffdfa4;border:3px double #d4b8f6;background:repeating-linear-gradient(45deg,#533568 0 3px,#493163 3px 9px);box-shadow:inset 0 0 0 4px #372946,0 4px 0 #201b2e}
+#page-airdrops .slot-reels{max-width:100%;box-sizing:border-box;padding:10px;gap:5px;border:5px ridge #dda856;background:#542e41}
+#page-airdrops .slot-reel{width:clamp(38px,12vw,67px);background:linear-gradient(#a99894,#fff2d6 25%,#fffaf0 60%,#c7b1ad);box-shadow:inset 0 2px 7px #5b39497a}
+#page-airdrops .peg-board{box-sizing:border-box;border:3px ridge #70c3d2;background:linear-gradient(140deg,#163b54,#112735);box-shadow:inset 0 0 18px #071c29}
+#page-airdrops .peg-row{color:#bfedf6;text-shadow:0 2px 2px #0c131d,0 -1px white}
+#page-airdrops .prize-row{border-top:1px solid #628390;padding-top:5px}
+#page-airdrops .xern-target-field{background:repeating-radial-gradient(circle at center,transparent 0 24px,#85e8af43 24px 25px),linear-gradient(90deg,transparent 49.7%,#85e8af55 50%,transparent 50.3%),linear-gradient(transparent 49.5%,#85e8af55 50%,transparent 50.5%),#153c37;border:2px solid #73ae92}
+#page-airdrops .xern-reaction-pad{border:5px double #bad2de;box-shadow:inset 0 0 0 7px #0003,0 5px 0 #081620;letter-spacing:.06em}
+#page-airdrops .xern-reaction-pad.ready{background:#126f47;border-color:#b3ffce;box-shadow:0 0 15px #71fcab55}
+#page-airdrops .xern-reaction-pad.waiting{background:#823f31;border-color:#ffc395}
+#page-airdrops .crate-progress{background:#192530;border-color:#97764e}
+#page-airdrops .crate-progress span{background:repeating-linear-gradient(120deg,#f2ab50 0 10px,#ffcf79 10px 18px)}
+#page-airdrops .crate-art[data-sealed=true]{font-size:0;width:102px;height:78px;border:4px solid #62402e;border-radius:8px;background:linear-gradient(90deg,transparent 12%,#b9c2bf 12% 19%,transparent 19% 81%,#b9c2bf 81% 88%,transparent 88%),repeating-linear-gradient(0deg,#996139 0 15px,#613f2f 15px 18px);box-shadow:inset 0 4px #e4aa67,inset 0 -5px #4f382f,0 7px 0 #08131c}
+#page-airdrops .crate-art[data-sealed=true]::after{content:'◆';font:900 26px/1 system-ui;color:#ffd286;background:#3a4141;border:2px solid #abaca0;padding:2px 5px;border-radius:4px}</style></head>
 <body>
 
 <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
@@ -1071,7 +1089,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   <section class="page" id="page-airdrops" hidden>
     <div class="airdrop-hero"><h2>🪂 XERN AIRDROPS</h2><p>Play quick games to earn real Xergs. Rewards and cooldowns are verified by the server.</p><div class="airdrop-balance">🎁 FREE XERGS · DAILY MINI GAMES</div></div>
     <div class="airdrop-grid interactive-airdrops">
-      <article class="airdrop-card" data-airdrop="case"><h3>📦 CRACK THE CRATE</h3><p>Open the crate, then land 5 strikes. Finish faster for a bigger reward.</p><div class="game-stage"><div class="crate-art" aria-hidden="true">📦</div><div class="crate-progress"><span></span></div><div class="game-subtext">5 hits remaining</div></div><button class="airdrop-play" data-game="case">🔨 OPEN / STRIKE</button><button class="airdrop-resume" data-resume="case">Resume / check result</button><div class="airdrop-result" data-result="case">Play to earn Xergs</div></article>
+      <article class="airdrop-card" data-airdrop="case"><h3>📦 CRACK THE CRATE</h3><p>Open the crate, then land 5 strikes. Finish faster for a bigger reward.</p><div class="game-stage"><div class="crate-art" data-sealed="true" aria-hidden="true">📦</div><div class="crate-progress"><span></span></div><div class="game-subtext">5 hits remaining</div></div><button class="airdrop-play" data-game="case">🔨 OPEN / STRIKE</button><button class="airdrop-resume" data-resume="case">Resume / check result</button><div class="airdrop-result" data-result="case">Play to earn Xergs</div></article>
       <article class="airdrop-card" data-airdrop="deck"><h3>🃏 MYSTERY DECK</h3><p>Find 3 matching pairs in 6 turns. Remember the cards for a perfect-game bonus.</p><div class="game-stage"><div class="deck-stage" role="group" aria-label="Choose a mystery card"><button class="pick-card" data-card="0">✦<small>?</small></button><button class="pick-card" data-card="1">✦<small>?</small></button><button class="pick-card" data-card="2">✦<small>?</small></button><button class="pick-card" data-card="3">✦<small>?</small></button><button class="pick-card" data-card="4">✦<small>?</small></button><button class="pick-card" data-card="5">✦<small>?</small></button></div><div class="game-subtext">Tap a card to shuffle, then find the pairs</div></div><button class="airdrop-play" data-game="deck" hidden>Draw!</button><button class="airdrop-resume" data-resume="deck">Resume / check result</button><div class="airdrop-result" data-result="deck">Play to earn Xergs</div></article>
       <article class="airdrop-card" data-airdrop="spin"><h3>🎰 SPIN SUPPLY</h3><p>Match two symbols for 100 Xergs or all three for 350. Every spin pays at least 35.</p><div class="game-stage"><div class="slot-reels"><div class="slot-reel">💎</div><div class="slot-reel">⚡</div><div class="slot-reel">🪙</div></div><div class="game-subtext">Pull the lever to spin</div></div><button class="airdrop-play" data-game="spin">🎰 PULL LEVER</button><button class="airdrop-resume" data-resume="spin">Resume / check result</button><div class="airdrop-result" data-result="spin">Play to earn Xergs</div></article>
       <article class="airdrop-card" data-airdrop="bounce"><h3>🔵 DROP ZONE</h3><p>Pick a starting lane. Peg bounces guide the ball into the bin that pays your prize.</p><div class="game-stage"><div class="drop-lanes"><button class="drop-lane" data-lane="0">↓</button><button class="drop-lane" data-lane="1">↓</button><button class="drop-lane" data-lane="2">↓</button><button class="drop-lane" data-lane="3">↓</button><button class="drop-lane" data-lane="4">↓</button></div><div class="peg-board"><div class="falling-ball">🔵</div><div class="peg-row">•　•　•　•　•</div><div class="peg-row">　•　•　•　•</div><div class="peg-row">•　•　•　•　•</div><div class="peg-row">　•　•　•　•</div><div class="prize-row"><span>10</span><span>20</span><span>50</span><span>20</span><span>10</span></div></div><div class="game-subtext">Select a lane above</div></div><button class="airdrop-play" data-game="bounce" hidden>Drop!</button><button class="airdrop-resume" data-resume="bounce">Resume / check result</button><div class="airdrop-result" data-result="bounce">Play to earn Xergs</div></article>
@@ -2086,7 +2104,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       var hits=data.state?data.state.hits:data.hits||0,card=airdropCard('case'),art=card.querySelector('.crate-art');
       card.querySelector('.crate-progress span').style.width=(hits*20)+'%';
       card.querySelector('.game-subtext').textContent=active?(5-hits)+' strikes remaining':'Crate unlocked. Land 5 strikes quickly!';
-      art.textContent=hits===5?'🎉':'📦';
+      art.dataset.sealed=String(hits!==5);art.textContent=hits===5?'🎉':'📦';
       if(art.animate)airdropAnimations.push(art.animate([{transform:'rotate(0) scale(1)'},{transform:'rotate(-12deg) scale(.88)'},{transform:'rotate(8deg) scale(1.05)'},{transform:'rotate(0) scale(1)'}],{duration:300}));
     });
   });
