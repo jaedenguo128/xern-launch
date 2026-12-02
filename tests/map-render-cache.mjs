@@ -36,7 +36,7 @@ for(const name of ['landLon','landLat','landPlotCoords','nativeMerc','nativeInvM
   assert(line,'Missing map function '+name);vm.runInContext(line[0],state);
 }
 const start=html.indexOf('  // Ownership is indexed once per snapshot;');
-const end=html.indexOf('  function drawXernEquipment(',start);
+const end=html.indexOf('  function nativeOwnerColor(',start);
 assert(start>=0&&end>start);vm.runInContext(html.slice(start,end),state);
 
 // Three substantial colonies: frame work must not scale with all 300,000 keys.
@@ -84,5 +84,5 @@ const equipmentDraws=[];
 state.drawXernEquipment=(_ctx,asset)=>equipmentDraws.push(asset.kind);
 state.warfareAssets=['tank','truck','tower'].map(kind=>({kind,plot_key:'plot:4000:1250'}));
 state.nativePaintGrid();
-assert.deepEqual(equipmentDraws,['tower']);
-console.log('PASS mobile units stay off the warfare map while buildings remain visible');
+assert.deepEqual(equipmentDraws,[]);
+console.log('PASS equipment stays off the warfare map');
