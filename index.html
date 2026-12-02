@@ -1127,7 +1127,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 <button class="go xern-strike-buy" type="button" data-weapon="nuke" data-target="xernNukeTarget">Launch Kim Guo Un Nuke · 22,500</button>
 <p class="xern-strike-status" role="status"></p></article>
       <article class="market-item"><div class="market-icon equipment-render"><img src="assets/equipment/mine.webp" width="520" height="330" alt="" loading="lazy" decoding="async"></div><h3>Gold Mine</h3><p>Earns 50 Xergs every minute, including while offline.</p><button class="go warfare-buy-asset" data-kind="mine">Buy · 8,500</button></article>
-      <p class="market-status" id="warfareAssetMarketMsg" role="status">All equipment types share one slot per 5 million owned acres. Temporary items free their slot on expiry.</p>
+      <p class="market-status" id="warfareAssetMarketMsg" role="status">Owning land unlocks your first equipment slot. Every 5 million owned acres adds another. Temporary items free their slot on expiry.</p>
     </div>
     <section id="post-gifts" class="xerg-gift-card" aria-label="Gift Xergs">
       <div class="xerg-gift-heading"><span class="xerg-gift-icon">💸</span><div><h3>Gift Xergs to a Player</h3><p>Enter a player's username and choose how many Xergs to send.</p></div></div>
@@ -1262,7 +1262,7 @@ input::placeholder{color:var(--muted);opacity:.8}
         </section>
         <p class="land-note">Shared territory is saved in Supabase. The map uses adaptive pixel blocks when zoomed out to stay smoother, and individual squares when zoomed in.</p>
     </div>
-    <section class="market-item" style="margin-top:12px"><h3>🛡️ WARFARE EQUIPMENT</h3><p>Equipment automatically deploys to safe owned land. Every 5 million acres unlocks one shared equipment slot. Tanks expire after one hour.</p><div id="warfareAssetStats" style="display:flex;gap:10px;flex-wrap:wrap">Loading equipment…</div><p class="market-status" id="warfareAssetPlaceMsg" role="status"></p></section>
+    <section class="market-item" style="margin-top:12px"><h3>🛡️ WARFARE EQUIPMENT</h3><p>Equipment automatically deploys to safe owned land. Owning land unlocks one equipment slot, plus one more per 5 million owned acres. Tanks expire after one hour.</p><div id="warfareAssetStats" style="display:flex;gap:10px;flex-wrap:wrap">Loading equipment…</div><p class="market-status" id="warfareAssetPlaceMsg" role="status"></p></section>
     <h3 class="team-section-title" style="margin-top:22px">YOUR CHARACTERS</h3><p class="soon" style="text-align:left;margin:0 0 8px">Buy or sell 1–50 troops at a time. Your troop counts show everything you own, even when no troops are on the map. Only deployed troops can receive map commands.</p><div role="note" style="margin:10px 0 16px;padding:15px 18px;border:2px solid #f4c75e;border-radius:14px;background:linear-gradient(110deg,#33280d,#171d32);color:#ffe79a;font-size:16px;font-weight:900;line-height:1.45;box-shadow:0 0 18px #e7ae3222">✅ EACH STATIONED TROOP IS DRAWN INDIVIDUALLY. When you own land, your available troops deploy automatically. Troops without land remain in your inventory and keep their displayed counts.</div><div id="warfareCharacterChart" class="warfare-character-chart" aria-label="Owned character counts"></div><div class="team-roster warfare-roster horizontal-roster" id="warfareRoster"><p class="soon">Loading unlocked characters…</p></div>
   </section>
 </div>
@@ -2026,14 +2026,30 @@ input::placeholder{color:var(--muted);opacity:.8}
     });
   });
 
-  document.querySelectorAll('.warfare-buy-asset').forEach(function(btn){btn.addEventListener('click',async function(){var ss=loadSession();if(!ss||!ss.access_token){$('warfareAssetMarketMsg').textContent='Sign in to purchase.';return;}btn.disabled=true;try{var r=await api('/rest/v1/rpc/warfare_buy_asset','POST',{p_kind:btn.dataset.kind},ss.access_token),d=r.data||{};$('warfareAssetMarketMsg').textContent=d.ok?'Purchased '+assetName(btn.dataset.kind)+'! '+(btn.dataset.kind==='tank'?'Tank is active for one hour.':'Automatically placed on your land.'):(d.error||d.message||'Purchase failed');if(d.ok){await warfareRefreshAssets();await refreshMarketSlots();if(typeof greet==='function')greet();}}catch(e){$('warfareAssetMarketMsg').textContent=e.message;}finally{btn.disabled=false;}});});
+  var equipmentPurchasePending=false;
+  document.querySelectorAll('.warfare-buy-asset').forEach(function(btn){
+    btn.addEventListener('click',async function(){
+      if(equipmentPurchasePending)return;
+      var session=loadSession(),status=$('warfareAssetMarketMsg');
+      if(!session||!session.access_token){status.textContent='Sign in to purchase.';return;}
+      equipmentPurchasePending=true;btn.disabled=true;
+      try{
+        var r=await api('/rest/v1/rpc/warfare_buy_asset','POST',{p_kind:btn.dataset.kind},session.access_token),d=r.data||{};
+        if(!r.ok||!d.ok){status.textContent=d.error||d.message||'Purchase failed.';return;}
+        updateXergsDisplay(d.money);
+        status.textContent=assetName(btn.dataset.kind)+' purchased and placed on your land.';
+        await warfareRefreshAssets();
+      }catch(e){status.textContent='Could not confirm purchase. Check your equipment before trying again.';}
+      finally{equipmentPurchasePending=false;btn.disabled=false;await refreshMarketSlots();}
+    });
+  });
   setInterval(function(){if(!document.hidden&&loadSession()&&!$('page-warfare').hidden)warfareRefreshAssets(true);},12000);
 
   async function refreshMarketSlots(){
     var ss=loadSession();if(!ss||!ss.access_token)return;
     try{var r=await api('/rest/v1/rpc/warfare_market_slots','POST',{},ss.access_token);
       if(!r.ok)return;var d=r.data||{},capacity=Number(d.capacity)||0,used=Number(d.used)||0,full=used>=capacity;
-      var label=$('marketSlots');if(label)label.textContent='🧱 Shared equipment slots: '+used+' / '+capacity+' · 1 slot per 5,000,000 owned acres · All equipment shares the same limit';
+      var label=$('marketSlots');if(label)label.textContent='🧱 Shared equipment slots: '+used+' / '+capacity+' · 1 slot for owning land + 1 per 5,000,000 owned acres · All equipment shares the same limit';
       document.querySelectorAll('.warfare-buy-asset').forEach(function(b){b.disabled=full;b.title=full?'No equipment slots available. Expand your territory or wait for a rental to expire.':'';});
     }catch(e){console.warn('Market slots',e);}
   }
@@ -3136,7 +3152,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     }
     if(el.contains(document.activeElement)&&document.activeElement.matches('.troop-quantity'))return;
     if(!teamUnits.length){el.innerHTML='<p class="soon">No unlocked units yet. Open crates in the Team tab first.</p>';return;}
-    var rarityOrder={mythical:-1,legendary:0,epic:1,rare:2,common:3};var orderedUnits=teamUnits.slice().sort(function(a,b){var d=(rarityOrder[String(a.rarity||'common').toLowerCase()]??4)-(rarityOrder[String(b.rarity||'common').toLowerCase()]??4);return d||String(a.unit_name||'').localeCompare(String(b.unit_name||''));});el.innerHTML=orderedUnits.map(function(u){var cost=unitBuyCost(u),lvlCost=unitLevelCost(u),station=Number(u.unit_count||0)===0?'Unlocked · buy units to deploy':u.stationed_plot_key?'Rallied at '+u.stationed_plot_key:'Not rallied';return '<article class="unit-card '+teamEsc(u.rarity)+'" data-deploy-unit="'+teamEsc(u.id)+'"><div class="unit-top"><div class="unit-avatar" aria-hidden="true">'+teamAvatarMarkup(u)+'</div><div><div class="unit-rarity">'+teamEsc(u.rarity)+'</div><div class="unit-name">'+teamEsc(teamDisplayName(u))+'</div><div class="unit-type">'+teamEsc(u.unit_type)+'</div><div class="unit-count-line">Level '+Number(u.level||1)+' · Owned: '+Number(u.unit_count||0)+' · '+Number(u.gold_per_hour||0)+' Gold/hr each</div><div class="unit-count-line">Duplicate upgrade tokens: '+Number(u.duplicate_tokens||0)+' · '+teamEsc(station)+'</div></div></div>'+teamStats(u)+teamUpgradeProgress(u)+'<div class="unit-action-row"><button class="mini warfare-upgrade" data-unit="'+teamEsc(u.id)+'" '+(teamBusy||Number(u.duplicate_tokens||0)<upgradeCardsRequired(u)||Number(u.level||1)>=20||getBalance()<lvlCost?'disabled':'')+' style="'+(Number(u.level||1)>=10?'background:#9b59e8;color:white;border-color:#9b59e8':(Number(u.level||1)>=5?'background:#e4b93f;color:#182234;border-color:#e4b93f':''))+'">Level '+Number(u.level||1)+' up · '+lvlCost.toLocaleString()+' Xergs</button><div class="troop-trade"><label>Quantity <input class="troop-quantity" type="number" min="1" max="50" value="'+xernTroopQty(u.id)+'" data-unit="'+teamEsc(u.id)+'"></label><button class="mini warfare-buy" data-unit="'+teamEsc(u.id)+'" '+(teamBusy?'disabled':'')+'>Buy Gold · '+cost.toLocaleString()+' each</button><button class="mini warfare-buy-xergs" data-unit="'+teamEsc(u.id)+'" '+(teamBusy?'disabled':'')+'>Buy Xergs · '+cost.toLocaleString()+' each</button><button class="mini warfare-sell" data-unit="'+teamEsc(u.id)+'" '+(teamBusy||Number(u.unit_count||0)<1?'disabled':'')+'>Sell · '+Math.floor(cost/10).toLocaleString()+' Gold each</button></div></div></article>';}).join('');
+    var rarityOrder={mythical:-1,legendary:0,epic:1,rare:2,common:3};var orderedUnits=teamUnits.slice().sort(function(a,b){var d=(rarityOrder[String(a.rarity||'common').toLowerCase()]??4)-(rarityOrder[String(b.rarity||'common').toLowerCase()]??4);return d||String(a.unit_name||'').localeCompare(String(b.unit_name||''));});el.innerHTML=orderedUnits.map(function(u){var cost=unitBuyCost(u),lvlCost=unitLevelCost(u),station=Number(u.unit_count||0)===0?'Unlocked · buy units to deploy':u.stationed_plot_key?'Rallied at '+u.stationed_plot_key:'Not rallied';return '<article class="unit-card '+teamEsc(u.rarity)+'" data-deploy-unit="'+teamEsc(u.id)+'"><div class="unit-top"><div class="unit-avatar" aria-hidden="true">'+teamAvatarMarkup(u)+'</div><div><div class="unit-rarity">'+teamEsc(u.rarity)+'</div><div class="unit-name">'+teamEsc(teamDisplayName(u))+'</div><div class="unit-type">'+teamEsc(u.unit_type)+'</div><div class="unit-count-line">Level '+Number(u.level||1)+' · Owned: '+Number(u.unit_count||0)+' · '+Number(u.gold_per_hour||0)+' Gold/hr each</div><div class="unit-count-line">Duplicate upgrade tokens: '+Number(u.duplicate_tokens||0)+' · '+teamEsc(station)+'</div></div></div>'+teamStats(u)+teamUpgradeProgress(u)+'<div class="unit-action-row"><button class="mini warfare-upgrade" data-unit="'+teamEsc(u.id)+'" '+(teamBusy||Number(u.duplicate_tokens||0)<upgradeCardsRequired(u)||Number(u.level||1)>=20||getBalance()<lvlCost?'disabled':'')+' style="'+(Number(u.level||1)>=10?'background:#9b59e8;color:white;border-color:#9b59e8':(Number(u.level||1)>=5?'background:#e4b93f;color:#182234;border-color:#e4b93f':''))+'">Level '+Number(u.level||1)+' up · '+lvlCost.toLocaleString()+' Xergs</button><div class="troop-trade"><label>Quantity <input class="troop-quantity" required type="number" min="1" max="50" value="'+xernTroopQty(u.id)+'" data-unit="'+teamEsc(u.id)+'"></label><button class="mini warfare-buy" data-unit="'+teamEsc(u.id)+'" '+(teamBusy?'disabled':'')+'>Buy Gold · '+cost.toLocaleString()+' each</button><button class="mini warfare-buy-xergs" data-unit="'+teamEsc(u.id)+'" '+(teamBusy?'disabled':'')+'>Buy Xergs · '+cost.toLocaleString()+' each</button><button class="mini warfare-sell" data-unit="'+teamEsc(u.id)+'" '+(teamBusy||Number(u.unit_count||0)<1?'disabled':'')+'>Sell · '+Math.floor(cost/10).toLocaleString()+' Gold each</button></div></div></article>';}).join('');
   }
   async function warfareTick(){
     if(warfareTick.busy)return;warfareTick.busy=true;
@@ -3156,19 +3172,25 @@ input::placeholder{color:var(--muted);opacity:.8}
     var b=e.target.closest?e.target.closest('.warfare-buy, .warfare-buy-xergs, .warfare-sell, .warfare-upgrade'):null;if(!b||teamBusy)return;
     var s=loadSession();if(!s||!s.access_token){$('landMsg').textContent='Please log in again.';return;}
     var chosenCard=b.closest('.unit-card'),chosenInput=chosenCard&&chosenCard.querySelector('.troop-quantity');
-    if(chosenInput){var chosenNumber=Number(chosenInput.value);if(Number.isInteger(chosenNumber)&&chosenNumber>=1&&chosenNumber<=50)xernTroopQuantities[b.dataset.unit]=chosenNumber;}
+    if(chosenInput&&!b.classList.contains('warfare-upgrade')){
+      var chosenNumber=chosenInput.valueAsNumber;
+      if(!Number.isInteger(chosenNumber)||chosenNumber<1||chosenNumber>50){
+        $('landMsg').textContent='Enter a whole number from 1 to 50. No trade was submitted.';
+        chosenInput.focus();chosenInput.reportValidity();return;
+      }
+      xernTroopQuantities[b.dataset.unit]=chosenNumber;
+    }
     teamBusy=true;warfareRender();
     try{
       var isXergBuy=b.classList.contains('warfare-buy-xergs'),isBuy=b.classList.contains('warfare-buy')||isXergBuy,isUpgrade=b.classList.contains('warfare-upgrade'),d,r;
       if(isUpgrade){teamBusy=false;await teamLevelUp(b.dataset.unit,'warfare');return;}
       if(isBuy||b.classList.contains('warfare-sell')){
         var isSell=b.classList.contains('warfare-sell');
-        var card=b.closest('.unit-card'),qtyInput=card&&card.querySelector('.troop-quantity');
         var qty=xernTroopQty(b.dataset.unit);
         if(!Number.isInteger(qty)||qty<1||qty>50){$('landMsg').textContent='Choose a whole number of troops from 1 to 50.';return;}
         r=isXergBuy?await api('/rest/v1/rpc/team_buy_units_xergs','POST',{p_unit_id:b.dataset.unit,p_quantity:qty},s.access_token):await api('/rest/v1/rpc/team_trade_units','POST',{p_unit_id:b.dataset.unit,p_quantity:qty,p_action:isSell?'sell':'buy'},s.access_token);
         d=r.data||{};
-        if(!r.ok||!d.ok){var errors={insufficient_gold:'Not enough Gold.',insufficient_funds:'Not enough Xergs.',max_characters:'500-troop limit reached.',no_land:'Claim your Homebase first.',keep_one:'Keep at least one copy of the unlocked character.'};$('landMsg').textContent=errors[d.error]||'Could not complete troop trade.';return;}
+        if(!r.ok||!d.ok){var errors={insufficient_gold:'Not enough Gold.',insufficient_funds:'Not enough Xergs.',max_characters:'500-troop limit reached.',no_land:'Claim your Homebase first.',keep_one:'Keep at least one copy of the unlocked character.'};$('landMsg').textContent=errors[d.error]||d.error||'Could not complete troop trade.';return;}
         if(d.gold!=null)updateGoldDisplay(d.gold);if(d.money!=null)updateXergsDisplay(d.money);
         $('landMsg').textContent=isSell?'Sold '+qty+' troop(s) for '+Number(d.amount||0).toLocaleString()+' Gold.':'Bought '+qty+' troop(s) for '+Number(d.amount||0).toLocaleString()+(isXergBuy?' Xergs.':' Gold.')+' They were assigned to your 🏰 Homebase.';
       }

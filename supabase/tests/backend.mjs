@@ -142,6 +142,8 @@ try{
  const labels=keys.map(()=>'Test');
  for(const k of [...keys,...enemy])assert((await db.query('select xern_private.safe_plot($1) valid',[k])).rows[0].valid,k);
  await player(u);
+ assert.equal((await call('warfare_market_slots')).capacity,0);
+ assert.equal((await call('warfare_buy_asset',['tank'])).ok,false);
  assert((await call('land_trade',['buy',keys,labels])).ok);
  assert.equal((await call('colony_hut_list'))[0].plot,keys[0]);
  assert.equal((await call('land_trade',['buy',enemy,labels])).error,'homebase_exists');
@@ -149,6 +151,42 @@ try{
  assert.equal(crate.unit.unit_count,0);
  assert.equal(crate.unit.stationed_plot_key,null);
  const unit=crate.unit.id;
+ {
+ await exec('begin');
+ await player(u);
+ const opening=(await db.query('select money,gold from public.profiles where id=$1',[u])).rows[0];
+ assert.equal((await call('warfare_market_slots')).capacity,1);
+ const asset=await call('warfare_buy_asset',['tank']);
+ assert(asset.ok&&keys.includes(asset.plot_key));
+ assert.equal(asset.money,opening.money-5000);
+ assert.equal((await call('warfare_market_slots')).used,1);
+ assert.equal((await call('warfare_buy_asset',['tower'])).ok,false);
+ await admin();await db.query("update public.warfare_assets set expires_at=now()-interval '1 second' where owner_id=$1",[u]);
+ await player(u);assert.equal((await call('warfare_market_slots')).used,0);
+ const tower=await call('warfare_buy_asset',['tower']);assert(tower.ok);assert.equal(tower.money,asset.money-4000);
+
+ for(const qty of [0,51,-1])assert.equal((await call('team_buy_units_xergs',[unit,qty])).ok,false);
+ const batch=await call('team_buy_units_xergs',[unit,50]);assert(batch.ok);
+ assert.equal(batch.money,tower.money-batch.amount);
+ const single=await call('team_trade_units',[unit,1,'buy']);assert(single.ok);
+ assert.equal(batch.amount,50*single.amount);assert.equal(single.gold,batch.gold-single.amount);
+ assert.equal((await call('team_trade_units',[unit,50,'sell'])).ok,true);
+ assert.equal((await call('team_trade_units',[unit,2,'sell'])).ok,false);
+ await admin();await db.query('update public.team_units set unit_count=499 where id=$1',[unit]);
+ await player(u);assert.equal((await call('team_buy_units_xergs',[unit,2])).error,'max_characters');
+ assert((await call('team_buy_units_xergs',[unit,1])).ok);
+ await admin();await db.query('update public.team_units set unit_count=0 where id=$1',[unit]);
+ await db.query('update public.profiles set money=0,gold=0 where id=$1',[u]);
+ await db.query('delete from public.warfare_assets where owner_id=$1',[u]);
+ await player(u);assert.equal((await call('team_buy_units_xergs',[unit,1])).error,'insufficient_funds');
+ assert.equal((await call('team_trade_units',[unit,1,'buy'])).error,'insufficient_gold');
+ assert.equal((await call('warfare_buy_asset',['tank'])).ok,false);
+ assert.equal((await call('warfare_market_slots')).used,0);
+ assert.equal((await db.query('select unit_count from public.team_units where id=$1',[unit])).rows[0].unit_count,0);
+ await exec('rollback');
+ console.log('PASS homebase slot, equipment placement and charge, full slot, troop quantity bounds, bulk totals, oversell and 500 limit');
+ }
+
  await admin();
  assert.equal((await db.query("select count(*)::integer n from public.warfare_marches where unit_id=$1",[unit])).rows[0].n,0);
  await player(u);
