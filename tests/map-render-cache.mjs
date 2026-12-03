@@ -25,7 +25,7 @@ const state={
   nativeCenter:{lng:0,lat:0},nativeZoom:10,nativeSquareLand:{},nativeMaskPixels:null,
   LAND_X_COUNT:8897,LAND_Y_COUNT:2832,devicePixelRatio:1,
   landUserId:'a',landHoldings:{},clanColorsByOwner:{a:'#a348d9',b:'#40a0f0',c:'#e0c050'},
-  renderColonyHuts:()=>{},warfareAssets:[],warfareCombatFx:[],landRallyLatLng:null,landFirstPlot:null,
+  renderQuestHatch:()=>{},renderColonyHuts:()=>{},warfareAssets:[],warfareCombatFx:[],landRallyLatLng:null,landFirstPlot:null,
   document:{hidden:false,createElement:()=>makeCanvas()},$:(id)=>({hidden:false}),
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
   landHomebaseKey:()=>'',nativePlotIsLand:()=>true,
