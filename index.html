@@ -1171,7 +1171,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     <div class="stk">
       <div class="stk-side">
         <div class="stk-portfolio-card" aria-live="polite">
-          <div class="stk-portfolio-label">YOUR STOCK PORTFOLIO</div>
+          <div class="stk-portfolio-label">PORTFOLIO DIVIDEND BASIS</div>
           <div class="stk-portfolio-value" id="stkPortfolioValue">—</div>
           <div class="stk-portfolio-unit">Dividend basis · purchase cost adjusted for outside market movement.</div>
           <div class="stk-portfolio-rule"></div>
@@ -1795,22 +1795,22 @@ input::placeholder{color:var(--muted);opacity:.8}
     var list=$("stkList"), scroll=list.scrollLeft;
     list.innerHTML=html;
     list.scrollLeft=scroll;
-    var tSpent = 0, tWorth = 0, owned = 0;
+    var tSpent = 0, owned = 0;
     stk.rows.forEach(function(r){
       var sh = stk.hold[r.symbol] || 0;
-      if(sh > 0){ owned++; tSpent += stk.cost[r.symbol] || 0; tWorth += sh * Number(r.price); }
+      if(sh > 0){ owned++; tSpent += stk.cost[r.symbol] || 0; }
     });
 
     $("stkSum").innerHTML = owned
-      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(tWorth) + "</b> Xergs"
+      ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs"
       : "<b>All your stocks</b><br>You don’t own any stocks yet.";
     var c = curStock();
     if(c){
       var held = stk.hold[c.symbol] || 0;
       $("stkName").textContent = c.name + " (" + c.symbol + ")";
       $("stkPrice").textContent = stockNumber(c.price) + " Xergs";
-      var spent = stk.cost[c.symbol] || 0, worth = held * Number(c.price);
-      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(worth) + "</b> Xergs";
+      var spent = stk.cost[c.symbol] || 0;
+      $("stkHold").innerHTML = "You own <b>" + stockNumber(held) + "</b> shares<br>Spent: <b>" + stockNumber(spent) + "</b> Xergs";
     }
     stkEst();
   }
