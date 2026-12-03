@@ -831,7 +831,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 @media(max-width:760px){#page-home .home-wealth-layout{display:flex;flex-direction:column;align-items:stretch}#page-home .home-main{order:0}#page-home .xern-home-announcements{order:1}#page-home .wealth-board{order:2}}
 </style><style>
 .quarter-card{background:#20332e;color:#f8ebc9;border:1px solid #94805b;border-radius:10px;padding:18px;max-width:680px;margin:12px auto}.quarter-card button,#questReplay,#questCompass{cursor:pointer;padding:8px 12px;border:1px solid #9e854e;background:#dfc28a;color:#251e12;border-radius:6px}.quarter-card select{padding:7px;margin:3px}.quarter-card h3,#commanderTitle{color:#d3ab62}#questRadio{grid-column:1/-1;width:100%;max-width:none;box-sizing:border-box}#questLamps{padding:8px 16px}#questLamps i{display:inline-block;margin:4px;width:12px;height:12px;background:#56645b;border-radius:50%}.quest-lit,#questLamps i.quest-lit{background:#ffd777;box-shadow:0 0 8px #ffc95d}#merchantClue:empty,#questErr:empty{display:none}#questCompass{border-radius:50%;font-size:20px}#merchantClue{max-width:30ch;color:#fff0cf}#questPeak:focus circle{stroke:#ffe5a7}
-</style><style>#page-market #questCompass{display:block;width:min(100%,360px);background:none;border:0;padding:0;border-radius:0;box-shadow:none;color:inherit;cursor:default}#questCompass .merchant-stall{width:100%}#merchantCode{max-width:28ch;color:#fff0ce}#merchantCode input{width:100%;box-sizing:border-box}#merchantCode p{margin:6px 0}#questCompass:focus-visible{outline:2px solid #e4bd79}</style><style>.merchant-counter{position:relative;width:min(100%,360px)}.merchant-counter svg.merchant-stall{display:block;width:100%;height:auto}#page-market #merchantHand{position:absolute;left:54%;top:34%;width:17%;height:23%;background:transparent;border:0;padding:0;box-shadow:none;cursor:pointer}#page-market .merchant-counter #questCompass{position:absolute;left:51%;top:54%;display:grid;place-items:center;width:18%;height:24%;font-size:clamp(18px,3vw,29px);cursor:pointer}#page-market .merchant-counter button[hidden]{display:none!important}#merchantHand:focus-visible{outline:2px solid #dfba78}</style></head>
+</style><style>#page-market #questCompass{display:block;width:min(100%,360px);background:none;border:0;padding:0;border-radius:0;box-shadow:none;color:inherit;cursor:default}#questCompass .merchant-stall{width:100%}#merchantCode{max-width:28ch;color:#fff0ce}#merchantCode input{width:100%;box-sizing:border-box}#merchantCode p{margin:6px 0}#questCompass:focus-visible{outline:2px solid #e4bd79}</style><style>.merchant-counter{position:relative;width:min(100%,360px)}.merchant-counter svg.merchant-stall{display:block;width:100%;height:auto}#page-market #merchantHand{position:absolute;left:54%;top:34%;width:17%;height:23%;background:transparent;border:0;padding:0;box-shadow:none;cursor:pointer}#page-market .merchant-counter #questCompass{position:absolute;left:51%;top:54%;display:grid;place-items:center;width:18%;height:24%;font-size:clamp(18px,3vw,29px);cursor:pointer}#page-market .merchant-counter button[hidden]{display:none!important}#merchantHand:focus-visible{outline:2px solid #dfba78}</style><style>#questLamps[hidden]{display:none!important}</style></head>
 <body>
 
 <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
@@ -3371,6 +3371,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     hatch.hidden=point.x<0||point.y<0||point.x>size.w||point.y>size.h;
     hatch.style.left=point.x+'px';hatch.style.top=point.y+'px';
   }
+  let ridgeVisit=0,ridgeOpened=false;
   function paintQuest(){
     const n=quest.stage;
     $('questClaim').hidden=n!==5;
@@ -3386,7 +3387,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       peak.appendChild(mark);
     }else if(n<1&&dot)dot.remove();
     peak.style.display=n>=1?'':'none';
-    $('questLamps').hidden=n<2;$('questRadio').hidden=n<2;
+    $('questLamps').hidden=n<2||!ridgeOpened;$('questRadio').hidden=n<2;
     $('questTuner').hidden=n!==2;$('questCoast').hidden=n<3||n>4;
     $('questLock').hidden=n!==4;$('questSearch').hidden=n!==3;
     $('questCollectHint').hidden=n!==5;
@@ -3435,8 +3436,8 @@ input::placeholder{color:var(--muted);opacity:.8}
     this.hidden=true;$('questCompass').setAttribute('aria-expanded','false');
     $('merchantClue').textContent='He slides you a torn note. The compass points south. The note shows a three-point ridge with snow on its highest peak.';
   };
-  $('questPeak').onclick=async function(e){e.preventDefault();await questAction('ridge');if(quest.stage>=2)$('questReplay').click();};
-  $('questReplay').onclick=function(){if(!quest.frequency)return;let i=0;const lamps=[...$('questLamps').querySelectorAll('i')];clearTimeout(signalTimer);document.querySelectorAll('.quest-lit').forEach(x=>x.classList.remove('quest-lit'));
+  $('questPeak').onclick=async function(e){e.preventDefault();if(quest.stage<1)return;const visit=ridgeVisit;await questAction('ridge');if(visit===ridgeVisit&&quest.stage>=2){ridgeOpened=true;$('questLamps').hidden=false;$('questReplay').click();}};
+  $('questReplay').onclick=function(){if(!ridgeOpened||quest.stage<2||!quest.frequency)return;let i=0;const lamps=[...$('questLamps').querySelectorAll('i')];clearTimeout(signalTimer);document.querySelectorAll('.quest-lit').forEach(x=>x.classList.remove('quest-lit'));
     const flash=[];Array.from(quest.frequency).forEach((n,j)=>{for(let k=0;k<Number(n);k++)flash.push([j,true,330],[j,false,290]);flash.push([j,false,650]);});
     function tick(){if(i===flash.length)return;let [j,on,ms]=flash[i++];lamps[j].classList.toggle('quest-lit',on);signalTimer=setTimeout(tick,ms);}tick();
     $('questLampText').textContent=Array.from(quest.frequency,n=>'• '.repeat(Number(n)).trim()).join(' / ');
@@ -3459,6 +3460,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 
   var PAGES = ["home","market","airdrops","stocks","casino","team","allies","warfare","sidequests","owner"];
   function goPage(p){
+    ridgeVisit++;ridgeOpened=false;$('questLamps').hidden=true;$('questLampText').textContent='';clearTimeout(signalTimer);document.querySelectorAll('#questLamps .quest-lit').forEach(lamp=>lamp.classList.remove('quest-lit'));
     if(p==='market'){
       merchantTaps=0;$('questCompass').textContent='';$('questCompass').hidden=true;$('merchantHand').hidden=false;
       $('questCompass').setAttribute('aria-expanded','false');$('merchantCode').hidden=true;$('questNote').hidden=true;
@@ -3568,7 +3570,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
-    merchantTaps=0;$('merchantHand').hidden=false;$('questCompass').hidden=true;$('merchantCode').hidden=true;$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
+    merchantTaps=0;$('merchantHand').hidden=false;$('questCompass').hidden=true;$('merchantCode').hidden=true;$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');ridgeVisit++;ridgeOpened=false;questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
     resetHuts();
     resetAirdropGames();
     if(plinkoAnimation)cancelAnimationFrame(plinkoAnimation);
