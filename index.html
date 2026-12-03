@@ -3417,7 +3417,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     clearTimeout(signalTimer);document.querySelectorAll('.quest-lit').forEach(x=>x.classList.remove('quest-lit'));
     let i=0;function next(){if(i===pattern.length)return;let duration=pattern[i++];el.classList.toggle('quest-lit',duration>0);signalTimer=setTimeout(next,Math.abs(duration));}next();
   }
-  let merchantTaps=0;
+  let merchantTaps=0, merchantIdentityOpen=false;
   function showMerchantCompass(){
     $('questCompass').textContent='🧭';$('questCompass').hidden=false;$('merchantHand').hidden=true;
   }
@@ -3425,24 +3425,24 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(++merchantTaps===3){showMerchantCompass();$('questCompass').focus();$('merchantClue').textContent='He sets a brass compass on the counter.';}
   };
   $('questCompass').onclick=function(){
-    const form=quest.identity_pending?$('identityForm'):$('merchantCode');form.hidden=!form.hidden;
+    const form=(merchantIdentityOpen||quest.identity_pending)?$('identityForm'):$('merchantCode');form.hidden=!form.hidden;
     this.setAttribute('aria-expanded',String(!form.hidden));
     if(!form.hidden)form.querySelector('input').focus();
   };
   $('merchantCode').onsubmit=async function(e){
-    e.preventDefault();await questAction('compass',$('merchantWord').value);
+    e.preventDefault();const word=$('merchantWord').value.trim().toLowerCase();await questAction('compass',word);
     if($('questErr').textContent)return;
-    if(quest.identity_pending){this.hidden=true;$('identityForm').hidden=false;$('identityName').focus();$('merchantClue').textContent='';return;}
-    if(!quest.stage){$('merchantClue').textContent='He keeps tapping.';return;}
-    revealMerchantNote();
+    if(word==='north'&&(quest.identity_pending||quest.stage>0)){merchantIdentityOpen=true;this.hidden=true;$('identityForm').hidden=false;$('identityName').focus();$('merchantClue').textContent='';return;}
+    $('merchantClue').textContent='He keeps tapping.';
   };
   $('identityForm').onsubmit=async function(e){
     e.preventDefault();await questAction('identity',$('identityName').value);
     if($('questErr').textContent)return;
-    if(!quest.stage){$('merchantClue').textContent='The merchant waits for another name.';return;}
+    if(!quest.identity_correct){$('merchantClue').textContent='The merchant waits for another name.';return;}
     revealMerchantNote();
   };
   function revealMerchantNote(){
+    merchantIdentityOpen=false;
     $('identityForm').hidden=true;$('merchantCode').hidden=true;$('questCompass').setAttribute('aria-expanded','false');
     $('merchantClue').textContent='He slides you a torn note. The compass points south. The note shows a three-point ridge with snow on its highest peak.';
   };
@@ -3472,7 +3472,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   function goPage(p){
     ridgeVisit++;ridgeOpened=false;$('questLamps').hidden=true;$('questLampText').textContent='';clearTimeout(signalTimer);document.querySelectorAll('#questLamps .quest-lit').forEach(lamp=>lamp.classList.remove('quest-lit'));
     if(p==='market'){
-      merchantTaps=0;$('questCompass').textContent='';$('questCompass').hidden=true;$('merchantHand').hidden=false;
+      merchantTaps=0;merchantIdentityOpen=false;$('questCompass').textContent='';$('questCompass').hidden=true;$('merchantHand').hidden=false;
       $('questCompass').setAttribute('aria-expanded','false');$('merchantCode').hidden=true;$('questNote').hidden=true;
       $('identityForm').hidden=true;$('identityName').value='';$('merchantWord').value='';$('merchantClue').textContent='';
     }
@@ -3580,7 +3580,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
-    merchantTaps=0;$('merchantHand').hidden=false;$('questCompass').hidden=true;$('merchantCode').hidden=true;$('identityForm').hidden=true;$('identityName').value='';$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');ridgeVisit++;ridgeOpened=false;questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
+    merchantTaps=0;merchantIdentityOpen=false;$('merchantHand').hidden=false;$('questCompass').hidden=true;$('merchantCode').hidden=true;$('identityForm').hidden=true;$('identityName').value='';$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');ridgeVisit++;ridgeOpened=false;questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
     resetHuts();
     resetAirdropGames();
     if(plinkoAnimation)cancelAnimationFrame(plinkoAnimation);
