@@ -42,7 +42,9 @@ try{
  await exec('begin');
  const mission=(a,v='')=>call('quartermaster_action',[a,v]);
  assert.equal((await mission('claim')).stage,0);
- assert.equal((await mission('compass')).stage,1);
+ assert.equal((await mission('compass')).stage,0);
+ assert.equal((await mission('compass','south')).stage,0);
+ assert.equal((await mission('compass',' North ')).stage,1);
  assert.equal((await mission('ridge')).stage,2);
  const signal=await mission('status');assert.equal((await mission('tune','000')).stage,2);
  const coast=await mission('tune',signal.frequency);assert.equal(coast.stage,3);
