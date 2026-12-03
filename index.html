@@ -831,7 +831,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 @media(max-width:760px){#page-home .home-wealth-layout{display:flex;flex-direction:column;align-items:stretch}#page-home .home-main{order:0}#page-home .xern-home-announcements{order:1}#page-home .wealth-board{order:2}}
 </style><style>
 .quarter-card{background:#20332e;color:#f8ebc9;border:1px solid #94805b;border-radius:10px;padding:18px;max-width:680px;margin:12px auto}.quarter-card button,#questReplay,#questCompass{cursor:pointer;padding:8px 12px;border:1px solid #9e854e;background:#dfc28a;color:#251e12;border-radius:6px}.quarter-card select{padding:7px;margin:3px}.quarter-card h3,#commanderTitle{color:#d3ab62}#questRadio{grid-column:1/-1;width:100%;max-width:none;box-sizing:border-box}#questLamps{padding:8px 16px}#questLamps i{display:inline-block;margin:4px;width:12px;height:12px;background:#56645b;border-radius:50%}.quest-lit,#questLamps i.quest-lit{background:#ffd777;box-shadow:0 0 8px #ffc95d}#merchantClue:empty,#questErr:empty{display:none}#questCompass{border-radius:50%;font-size:20px}#merchantClue{max-width:30ch;color:#fff0cf}#questPeak:focus circle{stroke:#ffe5a7}
-</style><style>#page-market #questCompass{display:block;width:min(100%,360px);background:none;border:0;padding:0;border-radius:0;box-shadow:none;color:inherit;cursor:default}#questCompass .merchant-stall{width:100%}#merchantCode{max-width:28ch;color:#fff0ce}#merchantCode input{width:100%;box-sizing:border-box}#merchantCode p{margin:6px 0}#questCompass:focus-visible{outline:2px solid #e4bd79}</style></head>
+</style><style>#page-market #questCompass{display:block;width:min(100%,360px);background:none;border:0;padding:0;border-radius:0;box-shadow:none;color:inherit;cursor:default}#questCompass .merchant-stall{width:100%}#merchantCode{max-width:28ch;color:#fff0ce}#merchantCode input{width:100%;box-sizing:border-box}#merchantCode p{margin:6px 0}#questCompass:focus-visible{outline:2px solid #e4bd79}</style><style>.merchant-counter{position:relative;width:min(100%,360px)}.merchant-counter svg.merchant-stall{display:block;width:100%;height:auto}#page-market #merchantHand{position:absolute;left:54%;top:34%;width:17%;height:23%;background:transparent;border:0;padding:0;box-shadow:none;cursor:pointer}#page-market .merchant-counter #questCompass{position:absolute;left:51%;top:54%;display:grid;place-items:center;width:18%;height:24%;font-size:clamp(18px,3vw,29px);cursor:pointer}#page-market .merchant-counter button[hidden]{display:none!important}#merchantHand:focus-visible{outline:2px solid #dfba78}</style></head>
 <body>
 
 <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
@@ -1061,7 +1061,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     <header class="post-cover"><h2>Winter Trading Post</h2><div class="market-wallet" role="status" aria-live="polite">Your Xergs <strong id="marketXergs">—</strong></div></header>
     <nav class="post-links" aria-label="Market sections"><a href="#post-equipment">Equipment</a><a href="#post-presents">Daily presents</a><a href="#post-gifts">Gift Xergs</a></nav>
     <div class="xmas-post-row">
-    <div class="shop"><button id="questCompass" type="button" aria-label="Inspect the merchant’s stall" aria-expanded="false" aria-controls="merchantCode"><svg aria-hidden="true" viewBox="0 0 128 98" class="merchant-stall" width="320" height="245" style="flex:none"><ellipse cx="65" cy="90" rx="57" ry="5" fill="#11232a"/><g stroke="#412d23" stroke-width="2" stroke-linejoin="round"><path d="M17 30h6v55h-6zm88 0h6v55h-6z" fill="#bf8953"/><path d="M12 28 25 10h75l17 18v7H12z" fill="#368078"/><path d="m25 10 75 0 5 6-22-2-7 3-14-3-19 2-12-2-11 3z" fill="#e4f3eb" stroke="none"/><path d="M12 28h105v7q-7 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0z" fill="#47968a"/><path d="M40 68q1-17 17-18 17 0 19 18" fill="#37758b"/><circle cx="58" cy="46" r="10" fill="#edb986"/><path d="M46 43q0-15 13-14 10 0 10 14z" fill="#c55c42"/><path d="M46 42h24v4H46z" fill="#ffd49c"/><path d="m49 54 14 1-2 6-10-3z" fill="#e8804e"/><g class="merchant-wave"><path d="m71 59 8-7 2-7" fill="none" stroke="#37758b" stroke-width="7" stroke-linecap="round"/><circle cx="82" cy="44" r="4" fill="#edb986"/></g><path d="M15 67h98v20H15z" fill="#93603d"/><path d="M12 65h104v6H12z" fill="#d5a069"/><path d="M24 74v11m22-11v11m44-11v11" stroke="#71482f"/><path d="M26 64v-9h13v9z" fill="#c78d4e"/><path d="M89 64v-8h11v8z" fill="#c07540"/><path d="M96 36v6" fill="none"/><rect x="92" y="42" width="8" height="11" rx="2" fill="#ffd27c"/></g><g fill="#372b29"><circle cx="54" cy="47" r="1.2"/><circle cx="62" cy="47" r="1.2"/></g><path d="M55 50q3 3 6 0" fill="none" stroke="#884832" stroke-linecap="round"/><ellipse cx="73" cy="64" rx="4.5" ry="2.2" fill="#aa8d58"/><path d="m70 64 5-1-2 2z" fill="#e4d9b8"/></svg></button><form id="merchantCode" hidden><p>Five groups of taps are scratched into the counter.</p><p aria-label="Dash dot, dash dash dash, dot dash dot, dash, dot dot dot dot">−· / −−− / ·−· / − / ····</p><label>Word for the merchant <input id="merchantWord" maxlength="16" autocomplete="off"></label><button>Whisper</button></form><p id="merchantClue" role="status"></p>
+    <div class="shop"><div class="merchant-counter"><svg aria-hidden="true" viewBox="0 0 128 98" class="merchant-stall" width="320" height="245" style="flex:none"><ellipse cx="65" cy="90" rx="57" ry="5" fill="#11232a"/><g stroke="#412d23" stroke-width="2" stroke-linejoin="round"><path d="M17 30h6v55h-6zm88 0h6v55h-6z" fill="#bf8953"/><path d="M12 28 25 10h75l17 18v7H12z" fill="#368078"/><path d="m25 10 75 0 5 6-22-2-7 3-14-3-19 2-12-2-11 3z" fill="#e4f3eb" stroke="none"/><path d="M12 28h105v7q-7 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0-8 9-15 0z" fill="#47968a"/><path d="M40 68q1-17 17-18 17 0 19 18" fill="#37758b"/><circle cx="58" cy="46" r="10" fill="#edb986"/><path d="M46 43q0-15 13-14 10 0 10 14z" fill="#c55c42"/><path d="M46 42h24v4H46z" fill="#ffd49c"/><path d="m49 54 14 1-2 6-10-3z" fill="#e8804e"/><g class="merchant-wave"><path d="m71 59 8-7 2-7" fill="none" stroke="#37758b" stroke-width="7" stroke-linecap="round"/><circle cx="82" cy="44" r="4" fill="#edb986"/></g><path d="M15 67h98v20H15z" fill="#93603d"/><path d="M12 65h104v6H12z" fill="#d5a069"/><path d="M24 74v11m22-11v11m44-11v11" stroke="#71482f"/><path d="M26 64v-9h13v9z" fill="#c78d4e"/><path d="M89 64v-8h11v8z" fill="#c07540"/><path d="M96 36v6" fill="none"/><rect x="92" y="42" width="8" height="11" rx="2" fill="#ffd27c"/></g><g fill="#372b29"><circle cx="54" cy="47" r="1.2"/><circle cx="62" cy="47" r="1.2"/></g><path d="M55 50q3 3 6 0" fill="none" stroke="#884832" stroke-linecap="round"/></svg><button type="button" id="merchantHand" aria-label="Tap the merchant’s hand"></button><button type="button" hidden id="questCompass" aria-label="Inspect the brass compass" aria-expanded="false" aria-controls="merchantCode">🧭</button></div><form id="merchantCode" hidden><p>Five groups of taps are scratched into the counter.</p><p aria-label="Dash dot, dash dash dash, dot dash dot, dash, dot dot dot dot">−· / −−− / ·−· / − / ····</p><label>Word for the merchant <input id="merchantWord" maxlength="16" autocomplete="off"></label><button>Whisper</button></form><p id="merchantClue" role="status"></p>
       <div class="bubble" id="bubble" role="status"></div>
       
     </div>
@@ -3372,7 +3372,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     hatch.style.left=point.x+'px';hatch.style.top=point.y+'px';
   }
   function paintQuest(){
-    const n=quest.stage;
+    const n=quest.stage;if(n>0)showMerchantCompass();
     $('questHint').textContent=questHints[n];
     $('questClaim').hidden=n!==5;
     $('questEquip').hidden=n!==6;
@@ -3409,6 +3409,13 @@ input::placeholder{color:var(--muted);opacity:.8}
     clearTimeout(signalTimer);document.querySelectorAll('.quest-lit').forEach(x=>x.classList.remove('quest-lit'));
     let i=0;function next(){if(i===pattern.length)return;let duration=pattern[i++];el.classList.toggle('quest-lit',duration>0);signalTimer=setTimeout(next,Math.abs(duration));}next();
   }
+  let merchantTaps=0;
+  function showMerchantCompass(){
+    $('questCompass').hidden=false;$('merchantHand').hidden=true;
+  }
+  $('merchantHand').onclick=function(){
+    if(++merchantTaps===3){showMerchantCompass();$('questCompass').focus();$('merchantClue').textContent='He sets a brass compass on the counter.';}
+  };
   $('questCompass').onclick=function(){
     const form=$('merchantCode');form.hidden=!form.hidden;
     this.setAttribute('aria-expanded',String(!form.hidden));
@@ -3549,7 +3556,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     landFirstPlot=landSecondPlot=landSelected=null;
     landRallyLatLng=null;
     teamUnits=[];
-    $('merchantCode').hidden=true;$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
+    merchantTaps=0;$('merchantHand').hidden=false;$('questCompass').hidden=true;$('merchantCode').hidden=true;$('merchantWord').value='';$('questCompass').setAttribute('aria-expanded','false');questEpoch++;questQueue=Promise.resolve();questScan=false;quest={stage:0};clearTimeout(signalTimer);paintQuest();for(const id of ["merchantClue","questRadioMsg","questLampText","questErr"])$(id).textContent="";
     resetHuts();
     resetAirdropGames();
     if(plinkoAnimation)cancelAnimationFrame(plinkoAnimation);
