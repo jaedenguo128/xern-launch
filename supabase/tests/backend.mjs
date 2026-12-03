@@ -52,11 +52,11 @@ try{
  assert.equal((await mission('inspect',['plot:4794:552','plot:6443:1223','plot:3978:132'][coast.island])).stage,4);
  assert.equal((await mission('unlock','S')).stage,4);assert.equal((await mission('unlock','N')).stage,5);
  const wallet=(await db.query('select money from public.profiles where id=$1',[u])).rows[0].money;
- assert.equal((await mission('claim')).money,Number(wallet)+250000);assert.equal((await mission('claim')).money,null);
+ assert.equal((await mission('claim')).money,Number(wallet)+100000);assert.equal((await mission('claim')).money,null);
  assert.equal((await mission('equip')).equipped,true);assert.equal((await mission('unequip')).equipped,false);
  await player(v);assert.equal((await mission('equip')).stage,0);
  await exec('rollback');await player(u);
- console.log('PASS quartermaster puzzle gates, player isolation, single 250k payout and title toggle');
+ console.log('PASS quartermaster puzzle gates, player isolation, single 100k payout and title toggle');
  assert.equal((await call('gift_status')).next_reward,100);
  assert.equal((await call('claim_daily_gift')).money,350);
  assert.equal((await call('claim_daily_gift')).error,'too_soon');
