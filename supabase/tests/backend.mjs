@@ -281,7 +281,7 @@ try{
  await player(u);
  assert((await call('stock_trade',['FERN','buy',10000])).ok);
  await admin();
- assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),10010);
+ assert.equal(Number((await db.query("select price from public.stock_quotes where symbol='FERN'")).rows[0].price),110);
  console.log('PASS supply-based buy/sell price impact');
 
  // Changing the quoted price simulates a scheduled external move between test scenarios.
@@ -463,11 +463,11 @@ try{
  let auditSeed=48271;const randomInt=max=>{auditSeed=(auditSeed*48271)%2147483647;return auditSeed%max;};
  for(const initial of [1,13,36,100,99999999]){
    await admin();await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; delete from xern_private.stock_player_impact where symbol='FERN'; delete from xern_private.stock_movements where symbol='FERN'; update public.profiles set money=1000000000000000");await db.query("update public.stock_quotes set price=$1,depth=1 where symbol='FERN'",[initial]);
-   const owned=[0,0];
-   for(let order=0;order<50;order++){const actor=randomInt(2),sell=owned[actor]>0&&randomInt(2)===0,n=sell?1+randomInt(owned[actor]):1+randomInt(500);await player([u,v][actor]);const t=await call('stock_trade',['FERN',sell?'sell':'buy',n]);assert(t.ok);owned[actor]+=sell?-n:n;}
-   for(let actor=0;actor<2;actor++){if(owned[actor]){await player([u,v][actor]);assert((await call('stock_trade',['FERN','sell',owned[actor]])).ok);}}
+   const owned=[0,0];let rawQuote=initial;
+   for(let order=0;order<50;order++){const actor=randomInt(2),sell=owned[actor]>0&&randomInt(2)===0,n=sell?1+randomInt(owned[actor]):1+randomInt(500);await player([u,v][actor]);const t=await call('stock_trade',['FERN',sell?'sell':'buy',n]);assert(t.ok);rawQuote+=(sell?-1:1)*Math.min(n,100);assert.equal(t.price,Math.max(1,Math.min(100000000,rawQuote)));owned[actor]+=sell?-n:n;}
+   for(let actor=0;actor<2;actor++){if(owned[actor]){rawQuote-=Math.min(owned[actor],100);await player([u,v][actor]);assert((await call('stock_trade',['FERN','sell',owned[actor]])).ok);}}
    await admin();const ending=(await db.query("select (select sum(money) from public.profiles where id in ($1,$2)) money,(select price from public.stock_quotes where symbol='FERN') price",[u,v])).rows[0];
-   assert(Number(ending.money)<=2000000000000000,'mixed-order arbitrage '+JSON.stringify({initial,money:ending.money}));assert.equal(Number(ending.price),initial);
+   assert(Number(ending.money)<=2000000000000000,'mixed-order arbitrage '+JSON.stringify({initial,money:ending.money}));assert.equal(Number(ending.price),Math.max(1,Math.min(100000000,rawQuote)));
  }
  await player(u);const guardQuote=await call('stock_quote',['FERN','buy',1]);
  assert.equal((await call('stock_trade',['FERN','buy',1,guardQuote.unit_price,guardQuote.value+1])).error,'price_changed');
@@ -500,7 +500,7 @@ try{
  console.log('PASS legacy negative basis, positive large sales, minimum price and repeated bulk cycles');
  await exec("delete from public.holdings where symbol='FERN'; delete from xern_private.stock_liquidity where symbol='FERN'; update public.stock_quotes set price=3000 where symbol='FERN'; update public.profiles set money=1000000000000");
  await player(u);
- for (const [side,n,price] of [['buy',10,3010],['sell',10,3000],['buy',1,3001],['buy',999,4000],['buy',1000000,1004000],['sell',1001000,3000]]) {
+ for (const [side,n,price] of [['buy',10,3010],['sell',10,3000],['buy',1,3001],['buy',999,3101],['buy',1000000,3201],['sell',1001000,3101]]) {
    const preview=await call('stock_quote',['FERN',side,n]);
    assert(preview.can_trade && preview.value>=n);
    if(n===10) assert.equal(preview.value,30000);
@@ -509,7 +509,19 @@ try{
    assert.equal(trade.price,price);
  }
  await admin();
- console.log('PASS one Xerg per share, split orders, million-share reversal and exact example');
+ await exec('begin');
+ await exec("delete from public.holdings;delete from xern_private.stock_liquidity;delete from xern_private.stock_position_basis;delete from public.stock_dividend_payouts;update public.stock_quotes set price=2 where symbol='FERN';update public.profiles set money=1000000");
+ await player(u);
+ const cheapBuy=await call('stock_trade',['FERN','buy',1000]);assert.equal(cheapBuy.value,2000);assert.equal(cheapBuy.price,102);
+ assert.equal((await call('stock_claim_dividends')).dividend_basis,2000);
+ await player(v);assert.equal((await call('stock_trade',['FERN','buy',1])).price,103);
+ await player(u);assert.equal((await call('stock_claim_dividends')).dividend_basis,3000);
+ await admin();await exec('select xern_private.pay_daily_stock_dividends()');await player(u);
+ assert.equal((await call('stock_claim_dividends')).yesterday,15);
+ assert.equal((await call('stock_trade',['FERN','sell',500])).price,3);
+ assert.equal((await call('stock_claim_dividends')).dividend_basis,1500);
+ await admin();await exec('rollback');
+ console.log('PASS one Xerg per share, split orders, 100-Xerg per-order cap and exact example');
  const oldExpansion=await readFile(new URL('../bootstrap/16_whole_stock_prices_and_outward_frontiers.sql',import.meta.url),'utf8');
  const referenceStart=oldExpansion.indexOf('create or replace function xern_private.next_exploration_plot(');
  await exec(oldExpansion.slice(referenceStart,oldExpansion.indexOf('$$;',referenceStart)+3).replace('next_exploration_plot(','next_exploration_plot_reference('));

@@ -1167,13 +1167,13 @@ input::placeholder{color:var(--muted);opacity:.8}
   </section>
   <section class="page" id="page-stocks" hidden>
     <header class="exchange-cover"><h2>Stock Exchange</h2></header>
-    <details class="exchange-rules"><summary>Trading and dividends</summary><p>At midnight UTC, you receive 0.5% of your total stock value, rounded down to whole Xergs, even while offline. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p></details>
+    <details class="exchange-rules"><summary>Trading and dividends</summary><p>At midnight UTC, you receive 0.5% of your dividend basis (the amount paid for remaining shares, adjusted for later price changes from other traders and the market), rounded down to whole Xergs, even while offline. Each share bought adds 1 Xerg to the price. Each share sold subtracts 1. Each order moves the price by at most 100 Xergs. Prices display between 1 and 100,000,000 Xergs. A server market update can separately move the price by 1 Xerg.</p></details>
     <div class="stk">
       <div class="stk-side">
         <div class="stk-portfolio-card" aria-live="polite">
           <div class="stk-portfolio-label">YOUR STOCK PORTFOLIO</div>
           <div class="stk-portfolio-value" id="stkPortfolioValue">—</div>
-          <div class="stk-portfolio-unit">Value at the listed buy price. See the sell quote for your payout.</div>
+          <div class="stk-portfolio-unit">Dividend basis · purchase cost adjusted for outside market movement.</div>
           <div class="stk-portfolio-rule"></div>
           <div class="stk-portfolio-row"><span>Yesterday's dividends</span><strong id="stkYesterdayDividends">—</strong></div>
         </div>
@@ -1800,7 +1800,7 @@ input::placeholder{color:var(--muted);opacity:.8}
       var sh = stk.hold[r.symbol] || 0;
       if(sh > 0){ owned++; tSpent += stk.cost[r.symbol] || 0; tWorth += sh * Number(r.price); }
     });
-    if($('stkPortfolioValue'))$('stkPortfolioValue').textContent=stockNumber(tWorth)+' Xergs';
+
     $("stkSum").innerHTML = owned
       ? "<b>All your stocks</b><br>Total spent: <b>" + stockNumber(tSpent) + "</b> Xergs<br>Value at listed price: <b>" + stockNumber(tWorth) + "</b> Xergs"
       : "<b>All your stocks</b><br>You don’t own any stocks yet.";
@@ -1882,9 +1882,10 @@ input::placeholder{color:var(--muted);opacity:.8}
       h.data.forEach(function(r){stk.hold[r.symbol]=Number(r.shares);stk.cost[r.symbol]=Number(r.cost||0);});
     }
     if(dividends&&dividends.ok&&dividends.data.ok){
+      $('stkPortfolioValue').textContent=stockNumber(dividends.data.dividend_basis)+' Xergs';
       $('stkYesterdayDividends').textContent='+'+stockNumber(dividends.data.yesterday)+' Xergs';
       updateXergsDisplay(dividends.data.money);
-    }else $('stkYesterdayDividends').textContent='Unavailable';
+    }else {$('stkPortfolioValue').textContent='Unavailable';$('stkYesterdayDividends').textContent='Unavailable';}
     stkRenderList();
     await Promise.allSettled([stkLoadChart()]);
     if(!q||!q.ok||!h||!h.ok)throw new Error('Stock quotes or holdings are unavailable.');
