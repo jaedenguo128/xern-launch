@@ -44,7 +44,12 @@ try{
  assert.equal((await mission('claim')).stage,0);
  assert.equal((await mission('compass')).stage,0);
  assert.equal((await mission('compass','south')).stage,0);
- assert.equal((await mission('compass',' North ')).stage,1);
+ assert.equal((await mission('identity','zhang liang')).stage,0);
+ assert.equal((await mission('compass',' North ')).identity_pending,true);
+ assert.equal((await mission('ridge')).stage,0);
+ assert.equal((await mission('identity','wrong')).stage,0);
+ assert.equal((await mission('status')).identity_pending,true);
+ assert.equal((await mission('identity',' Zhang   Liang ')).stage,1);
  assert.equal((await mission('ridge')).stage,2);
  const signal=await mission('status');assert.equal((await mission('tune','000')).stage,2);
  const coast=await mission('tune',signal.frequency);assert.equal(coast.stage,3);
