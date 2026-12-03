@@ -1,0 +1,10 @@
+name: Portfolio display regression
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  portfolio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/portfolio-display.mjs
