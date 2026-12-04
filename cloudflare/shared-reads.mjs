@@ -124,7 +124,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const route = url.pathname + url.search;
-    const ttl = sharedReads.get(route) ?? (mapDelta.test(route) ? 4 : history.test(route) ? 30 : 0);
+    const ttl = sharedReads.get(route) ?? (mapDelta.test(route) ? 3 : history.test(route) ? 30 : 0);
     if (!ttl) return failure(404);
 
     const origin = request.headers.get("origin");
