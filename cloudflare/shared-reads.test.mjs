@@ -62,11 +62,18 @@ test("only verified sessions can share the allowed cached reads", async () => {
     assert.equal((await run("/rest/v1/rpc/stock_trade", first,"POST")).status,404);
     assert.equal((await run(quotes, null,"OPTIONS")).status,204);
     assert.equal(originReads,1);
+    const delta="/rest/v1/rpc/warfare_map_delta?p_since=42";
+    assert.equal((await run(delta,first)).headers.get("x-xern-cache"),"MISS");
+    await Promise.all(tasks);
+    assert.equal((await run(delta,second)).headers.get("x-xern-cache"),"HIT");
+    assert.equal((await run(delta)).status,401);
+    assert.equal((await run(delta+"&extra=1",first)).status,404);
+    assert.equal(originReads,2);
     upstreamError = true;
     const chart = "/rest/v1/stock_history?symbol=eq.FERN&select=price&order=created_at.desc&limit=120";
     assert.equal((await run(chart, first)).status,503);
     assert.equal((await run(chart, second)).status,503);
-    assert.equal(originReads,3);
+    assert.equal(originReads,4);
   } finally {
     globalThis.fetch=oldFetch;
     globalThis.caches=oldCaches;

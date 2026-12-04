@@ -1337,7 +1337,9 @@ input::placeholder{color:var(--muted);opacity:.8}
         });
         if(edge.ok){
           var rows=await edge.json();
-          if(Array.isArray(rows))return {ok:true,status:edge.status,data:rows};
+          var mapDelta=path.startsWith('/rest/v1/rpc/warfare_map_delta?p_since=');
+          var valid=mapDelta?Number.isSafeInteger(rows?.revision)&&(rows.reset===true||Array.isArray(rows.plots)):Array.isArray(rows);
+          if(valid)return {ok:true,status:edge.status,data:rows};
         }
       }catch(e){}
       edgeRetryAt=Date.now()+60000;
@@ -2345,7 +2347,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     var generation=sessionGeneration;
     try{
       if(useEdge && Number.isSafeInteger(landClaimsRevision)){
-        var delta=await api('/rest/v1/rpc/warfare_map_delta?p_since='+landClaimsRevision,'GET',null,s.access_token);
+        var delta=await api('/rest/v1/rpc/warfare_map_delta?p_since='+landClaimsRevision,'GET',null,s.access_token,true);
         if(generation!==sessionGeneration)return false;
         var changes=delta.data;
         if(delta.ok && changes && !changes.reset && Number.isSafeInteger(changes.revision) && Array.isArray(changes.plots)){
