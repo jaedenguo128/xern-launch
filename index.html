@@ -1147,7 +1147,7 @@ input::placeholder{color:var(--muted);opacity:.8}
 <button class="go xern-strike-buy" type="button" data-weapon="nuke" data-target="xernNukeTarget">Launch Kim Guo Un Nuke · 22,500</button>
 <p class="xern-strike-status" role="status"></p></article>
       <article class="market-item"><div class="market-icon equipment-render"><img src="assets/equipment/mine.webp" width="520" height="330" alt="" loading="lazy" decoding="async"></div><h3>Gold Mine</h3><p>Earns 25 Xergs every minute, including while offline.</p><button class="go warfare-buy-asset" data-kind="mine">Buy · 8,500</button></article>
-      <p class="market-status" id="warfareAssetMarketMsg" role="status">Owning land unlocks your first equipment slot. Every 5 million owned acres adds another. Temporary items free their slot on expiry.</p>
+      <p class="market-status" id="warfareAssetMarketMsg" role="status">Every 50 million owned acres unlocks one equipment slot. Temporary items free their slot on expiry.</p>
     </div>
     <section id="post-gifts" class="xerg-gift-card" aria-label="Gift Xergs">
       <div class="xerg-gift-heading"><span class="xerg-gift-icon">💸</span><div><h3>Gift Xergs to a Player</h3><p>Enter a player's username and choose how many Xergs to send.</p></div></div>
@@ -1282,7 +1282,7 @@ input::placeholder{color:var(--muted);opacity:.8}
         </section>
         <p class="land-note">Shared territory is saved in Supabase. The map uses adaptive pixel blocks when zoomed out to stay smoother, and individual squares when zoomed in.</p>
     </div>
-    <section class="market-item" style="margin-top:12px"><h3>🛡️ WARFARE EQUIPMENT</h3><p>Equipment automatically deploys to safe owned land. Owning land unlocks one equipment slot, plus one more per 5 million owned acres. Tanks expire after one hour.</p><div id="warfareAssetStats" style="display:flex;gap:10px;flex-wrap:wrap">Loading equipment…</div><p class="market-status" id="warfareAssetPlaceMsg" role="status"></p></section>
+    <section class="market-item" style="margin-top:12px"><h3>🛡️ WARFARE EQUIPMENT</h3><p>Equipment automatically deploys to safe owned land. Every 50 million owned acres unlocks one equipment slot. Tanks expire after one hour.</p><div id="warfareAssetStats" style="display:flex;gap:10px;flex-wrap:wrap">Loading equipment…</div><p class="market-status" id="warfareAssetPlaceMsg" role="status"></p></section>
     <h3 class="team-section-title" style="margin-top:22px">YOUR CHARACTERS</h3><p class="soon" style="text-align:left;margin:0 0 8px">Buy or sell 1–50 troops at a time. Your troop counts show everything you own, even when no troops are on the map. Only deployed troops can receive map commands.</p><div role="note" style="margin:10px 0 16px;padding:15px 18px;border:2px solid #f4c75e;border-radius:14px;background:linear-gradient(110deg,#33280d,#171d32);color:#ffe79a;font-size:16px;font-weight:900;line-height:1.45;box-shadow:0 0 18px #e7ae3222">✅ EACH STATIONED TROOP IS DRAWN INDIVIDUALLY. When you own land, your available troops deploy automatically. Troops without land remain in your inventory and keep their displayed counts.</div><div id="warfareCharacterChart" class="warfare-character-chart" aria-label="Owned character counts"></div><div class="team-roster warfare-roster horizontal-roster" id="warfareRoster"><p class="soon">Loading unlocked characters…</p></div>
   </section>
 </div>
@@ -2070,7 +2070,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     var ss=loadSession();if(!ss||!ss.access_token)return;
     try{var r=await api('/rest/v1/rpc/warfare_market_slots','POST',{},ss.access_token);
       if(!r.ok)return;var d=r.data||{},capacity=Number(d.capacity)||0,used=Number(d.used)||0,full=used>=capacity;
-      var label=$('marketSlots');if(label)label.textContent='🧱 Shared equipment slots: '+used+' / '+capacity+' · 1 slot for owning land + 1 per 5,000,000 owned acres · All equipment shares the same limit';
+      var label=$('marketSlots');if(label)label.textContent='🧱 Shared equipment slots: '+used+' / '+capacity+' · 1 per 50,000,000 owned acres · All equipment shares the same limit';
       document.querySelectorAll('.warfare-buy-asset').forEach(function(b){b.disabled=full;b.title=full?'No equipment slots available. Expand your territory or wait for a rental to expire.':'';});
     }catch(e){console.warn('Market slots',e);}
   }

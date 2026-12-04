@@ -178,6 +178,12 @@ try{
  await exec('begin');
  await player(u);
  const opening=(await db.query('select money,gold from public.profiles where id=$1',[u])).rows[0];
+ assert.equal((await call('warfare_market_slots')).capacity,0);
+ await admin();
+ const fillPlots=async target=>db.query("insert into public.land_claims(country_key,country_name,owner_id,owner_name) select 'slot-test:'||n,'Slot test',$1,'Alpha' from generate_series((select count(*)::int+1 from public.land_claims where owner_id=$1),$2::int) n",[u,target]);
+ await fillPlots(9999);await player(u);
+ assert.equal((await call('warfare_buy_asset',['tank'])).ok,false);
+ await admin();await fillPlots(10000);await player(u);
  assert.equal((await call('warfare_market_slots')).capacity,1);
  const asset=await call('warfare_buy_asset',['tank']);
  assert(asset.ok&&keys.includes(asset.plot_key));
@@ -207,7 +213,7 @@ try{
  assert.equal((await call('warfare_market_slots')).used,0);
  assert.equal((await db.query('select unit_count from public.team_units where id=$1',[unit])).rows[0].unit_count,0);
  await exec('rollback');
- console.log('PASS homebase slot, equipment placement and charge, full slot, troop quantity bounds, bulk totals, oversell and 500 limit');
+ console.log('PASS 50-million-acre equipment threshold, equipment placement and charge, full slot, troop quantity bounds, bulk totals, oversell and 500 limit');
  }
 
  await admin();
