@@ -2341,16 +2341,17 @@ input::placeholder{color:var(--muted);opacity:.8}
     return landSyncClaims(false,true);
   }
   var mapWorkerRetryAt=0;
-  async function readMapChanges(revision,token){
-    var path='/rest/v1/rpc/warfare_map_delta?p_since='+revision;
+  async function readWarfareMap(path,token,page,revision){
+    var edgePath=page && revision!=null ? path+'&snapshot='+revision : path;
     if(Date.now()>=mapWorkerRetryAt){
       try{
-        var response=await fetch('https://xern-warfare-map.jaedenguo128.workers.dev'+path,{
+        var response=await fetch('https://xern-warfare-map.jaedenguo128.workers.dev'+edgePath,{
           headers:{Authorization:'Bearer '+token}, credentials:'omit',redirect:'error',signal:AbortSignal.timeout(2000)
         });
         if(response.ok){
           var data=await response.json();
-          if(Number.isSafeInteger(data?.revision)&&(data.reset===true||Array.isArray(data.plots)))
+          if(page ? data?.ok && Array.isArray(data.plots) && Array.isArray(data.owners)
+                  : Number.isSafeInteger(data?.revision)&&(data.reset===true||Array.isArray(data.plots)))
             return {ok:true,data:data};
         }
       }catch(e){}
@@ -2363,7 +2364,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     var generation=sessionGeneration;
     try{
       if(useEdge && Number.isSafeInteger(landClaimsRevision)){
-        var delta=await readMapChanges(landClaimsRevision,s.access_token);
+        var delta=await readWarfareMap('/rest/v1/rpc/warfare_map_delta?p_since='+landClaimsRevision,s.access_token,false);
         if(generation!==sessionGeneration)return false;
         var changes=delta.data;
         if(delta.ok && changes && !changes.reset && Number.isSafeInteger(changes.revision) && Array.isArray(changes.plots)){
@@ -2383,7 +2384,9 @@ input::placeholder{color:var(--muted);opacity:.8}
       while(true){
         var path=compact?'/rest/v1/rpc/warfare_map_page?p_limit=10000'+(lastKey===null?'':'&p_after='+encodeURIComponent(lastKey)):
           '/rest/v1/land_claims?select=country_key,country_name,owner_id,owner_name,paid,area_km2&order=country_key.asc&limit=1000'+(lastKey===null?'':'&country_key=gt.'+encodeURIComponent(lastKey));
-        var r=await api(path,'GET',null,s.access_token);
+        var r=compact && useEdge && (first || baseRevision!=null)
+          ? await readWarfareMap(path,s.access_token,true,baseRevision)
+          : await api(path,'GET',null,s.access_token);
         if(generation!==sessionGeneration)return false;
         if(compact&&first&&r.status===404){compact=false;continue;}
         if(first && compact && r.data && Number.isSafeInteger(r.data.revision))baseRevision=r.data.revision;

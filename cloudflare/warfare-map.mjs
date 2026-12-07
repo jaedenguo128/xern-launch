@@ -3,6 +3,8 @@ const frontend = "https://jaedenguo128.github.io";
 const jwksPath = "/auth/v1/.well-known/jwks.json";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+// Later pages share a cache entry only within the same starting map revision.
+const mapPage = /^\/rest\/v1\/rpc\/warfare_map_page\?p_limit=10000(?:&p_after=plot%3A[0-9]{1,4}%3A[0-9]{1,4}&snapshot=[0-9]{1,16})?$/;
 const mapDelta = /^\/rest\/v1\/rpc\/warfare_map_delta\?p_since=(?:0|[1-9][0-9]{0,15})$/;
 const cors = {
   "access-control-allow-origin": frontend,
@@ -115,7 +117,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const route = url.pathname + url.search;
-    const ttl = mapDelta.test(route) ? 5 : 0;
+    const page = mapPage.test(route);
+    const ttl = page ? 15 : mapDelta.test(route) ? 5 : 0;
     if (!ttl) return failure(404);
 
     const origin = request.headers.get("origin");
@@ -156,7 +159,7 @@ export default {
       if (hit) return playerResponse(hit, "HIT");
 
       step = "fetch Supabase data";
-      const upstream = await fetch(database + route, {
+      const upstream = await fetch(database + (page ? route.split("&snapshot=")[0] : route), {
         headers: {
           apikey: env.SUPABASE_PUBLISHABLE_KEY,
           authorization: "Bearer " + token,
