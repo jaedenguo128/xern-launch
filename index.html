@@ -2340,9 +2340,49 @@ input::placeholder{color:var(--muted);opacity:.8}
     if(landClaimsLastApplied && Date.now()-landClaimsLastApplied<minAgeMs)return Promise.resolve(false);
     return landSyncClaims(false,true);
   }
+  // Only reuse compact pages after a signed-in request established the map revision.
+  var mapCacheConnection;
+  function mapCacheDb(){
+    if(!mapCacheConnection)mapCacheConnection=new Promise(function(resolve){
+      var req=indexedDB.open('xern-v2-map-pages',1);
+      req.onupgradeneeded=function(){req.result.createObjectStore('pages');};
+      req.onsuccess=function(){resolve(req.result);};
+      req.onerror=req.onblocked=function(){resolve(null);};
+    });
+    return mapCacheConnection;
+  }
+  async function cachedMapPage(key){
+    try{
+      var db=await mapCacheDb();if(!db)return null;
+      return await new Promise(function(resolve){
+        var req=db.transaction('pages').objectStore('pages').get(key);
+        req.onsuccess=function(){resolve(req.result||null);};
+        req.onerror=function(){resolve(null);};
+      });
+    }catch(e){return null;}
+  }
+  async function saveMapPage(key,page){
+    try{
+      var json=JSON.stringify(page);
+      if(json.length>524288)return;
+      var db=await mapCacheDb();if(!db)return;
+      var store=db.transaction('pages','readwrite').objectStore('pages');
+      store.put(json,key);
+      var count=store.count();
+      count.onsuccess=function(){
+        if(count.result>128){var first=store.openKeyCursor();first.onsuccess=function(){if(first.result)store.delete(first.result.key);};}
+      };
+    }catch(e){}
+  }
   var mapWorkerRetryAt=0;
   async function readWarfareMap(path,token,page,revision){
     var edgePath=page && revision!=null ? path+'&snapshot='+revision : path;
+    var cacheKey=page && revision!=null ? String(revision).padStart(16,'0')+':'+path : null;
+    if(cacheKey){
+      try{var saved=JSON.parse(await cachedMapPage(cacheKey));
+        if(saved?.ok && Array.isArray(saved.plots) && Array.isArray(saved.owners))return {ok:true,data:saved};
+      }catch(e){}
+    }
     if(Date.now()>=mapWorkerRetryAt){
       try{
         var response=await fetch('https://xern-warfare-map.jaedenguo128.workers.dev'+edgePath,{
@@ -2352,7 +2392,7 @@ input::placeholder{color:var(--muted);opacity:.8}
           var data=await response.json();
           if(page ? data?.ok && Array.isArray(data.plots) && Array.isArray(data.owners)
                   : Number.isSafeInteger(data?.revision)&&(data.reset===true||Array.isArray(data.plots)))
-            return {ok:true,data:data};
+            {if(cacheKey)saveMapPage(cacheKey,data);return {ok:true,data:data};}
         }
       }catch(e){}
       mapWorkerRetryAt=Date.now()+60000;
@@ -2724,6 +2764,11 @@ input::placeholder{color:var(--muted);opacity:.8}
       var chunk=index.chunks.get(cx+':'+cy);if(!chunk)continue;visible.push(chunk);
       ctx.drawImage(nativeChunkTexture(chunk,palette,paletteStamp),origin.x+cx*chunkPx,origin.y+cy*chunkPx,chunkPx,chunkPx);
     }
+    var nextVisible=new Set(visible);
+    if(index.visibleTextures)index.visibleTextures.forEach(function(chunk){
+      if(!nextVisible.has(chunk)&&chunk.canvas){chunk.canvas.width=0;chunk.canvas=null;chunk.stamp=null;}
+    });
+    index.visibleTextures=nextVisible;
     // Fine tile boundaries only need the visible chunks, not every owned tile.
     if(px>=2.5){
       ctx.beginPath();
