@@ -1173,9 +1173,12 @@ input::placeholder{color:var(--muted);opacity:.8}
   <section class="page" id="page-stocks" hidden>
     <header class="exchange-cover"><h2>Stock Exchange</h2></header>
     <form id="stockAdminForm" class="owner-card" hidden><h3>Stock controls</h3>
+    <label>Player <select id="stockAdminPlayer"><option value="">Select a player</option></select></label>
+    <button type="button" id="stockAdminRefresh">Refresh holdings</button>
+    <div id="stockAdminHoldings" aria-live="polite"></div>
     <label>Action <select id="stockAdminAction"><option value="price">Set price per share</option><option value="give">Give shares</option><option value="remove">Remove shares</option></select></label>
     <label>Stock symbol <input id="stockAdminSymbol" required maxlength="12" placeholder="FERN"></label>
-    <label id="stockAdminPlayerLabel" hidden>Player username <input id="stockAdminPlayer"></label>
+
     <label><span id="stockAdminUnit">Price in Xergs</span> <input id="stockAdminAmount" required type="number" min="1" max="100000000" step="1"></label>
     <button class="go" id="stockAdminSubmit">Apply change</button><p id="stockAdminStatus" role="status"></p>
   </form>
@@ -1907,8 +1910,14 @@ input::placeholder{color:var(--muted);opacity:.8}
     form.hidden=true;
     if(!session?.access_token)return;
     try{
-      var result=await api('/rest/v1/rpc/xern_is_owner','POST',{},session.access_token);
-      if(generation===sessionGeneration)form.hidden=!(result.ok&&result.data===true);
+      var result=await api('/rest/v1/rpc/owner_stock_view','POST',{p_username:null},session.access_token);
+      if(generation!==sessionGeneration||!result.ok||!Array.isArray(result.data?.players))return;
+      var picker=$('stockAdminPlayer'),previous=picker.value;
+      picker.replaceChildren(new Option('Select a player',''));
+      for(var name of result.data.players)picker.add(new Option(name,name));
+      picker.value=previous;
+      form.hidden=false;
+      loadOwnerHoldings();
     }catch(e){}
   }
   function stkOpen(){
@@ -3404,10 +3413,34 @@ input::placeholder{color:var(--muted);opacity:.8}
     }catch(e){console.warn('Owner page message unavailable',e);}
   }
   setInterval(function(){if(!document.hidden&&!$('page-owner').hidden&&loadSession())ownerLoadPageIntro();},30000);
+  var holdingsRequest=0;
+  async function loadOwnerHoldings(){
+    var seq=++holdingsRequest,generation=sessionGeneration,session=loadSession();
+    var player=$('stockAdminPlayer').value,box=$('stockAdminHoldings');
+    box.replaceChildren();
+    if(!player||!session)return;
+    box.textContent='Loading holdings…';
+    try{
+      var res=await api('/rest/v1/rpc/owner_stock_view','POST',{p_username:player},session.access_token);
+      if(seq!==holdingsRequest||generation!==sessionGeneration)return;
+      if(!res.ok||!Array.isArray(res.data?.holdings))throw Error();
+      box.textContent=player+(res.data.holdings.length?' owns':' owns no shares.');
+      if(!res.data.holdings.length)return;
+      var list=document.createElement('ul');
+      for(var stock of res.data.holdings){
+        var row=document.createElement('li');
+        row.textContent=stock.name+' ('+stock.symbol+') · '+BigInt(stock.shares).toLocaleString()+' shares';
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+    }catch(e){if(seq===holdingsRequest&&generation===sessionGeneration)box.textContent='Could not load holdings. Try Refresh holdings.';}
+  }
+  $('stockAdminPlayer').onchange=loadOwnerHoldings;
+  $('stockAdminRefresh').onclick=loadOwnerHoldings;
   var pendingStockAdjustment=null;
   $('stockAdminAction').onchange=function(){
     var price=this.value==='price';
-    $('stockAdminPlayerLabel').hidden=price;$('stockAdminPlayer').required=!price;
+    $('stockAdminPlayer').required=!price;
     $('stockAdminUnit').textContent=price?'Price in Xergs':'Number of shares';
     $('stockAdminAmount').max=price?'100000000':'1000000000';
   };
@@ -3425,7 +3458,7 @@ input::placeholder{color:var(--muted);opacity:.8}
     body.p_request=pendingStockAdjustment.id;button.disabled=true;
     try{
       var result=await api('/rest/v1/rpc/owner_adjust_stock','POST',body,session.access_token);
-      if(result.ok&&result.data?.ok){pendingStockAdjustment=null;status.textContent='Applied: '+change+'.';}
+      if(result.ok&&result.data?.ok){pendingStockAdjustment=null;status.textContent='Applied: '+change+'.';loadOwnerHoldings();}
       else status.textContent=result.data?.error||'Change could not be confirmed.';
     }catch(e){status.textContent='Could not confirm the change. Retry the same request.';}
     finally{button.disabled=false;}
@@ -3674,7 +3707,7 @@ input::placeholder{color:var(--muted);opacity:.8}
   function showLogin(message){
     sessionGeneration++;
     $('stockAdminForm').hidden=true;
-    $('stockAdminForm').reset();$('stockAdminAction').onchange();
+    $('stockAdminHoldings').replaceChildren();$('stockAdminPlayer').replaceChildren(new Option('Select a player',''));$('stockAdminForm').reset();$('stockAdminAction').onchange();
     $('stockAdminStatus').textContent='';pendingStockAdjustment=null;
     clearSession();
     $('xernAnnouncementEditor').hidden=true;
